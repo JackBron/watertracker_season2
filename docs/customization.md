@@ -7,13 +7,15 @@ Siblings being written in parallel: `docs/backend.md`, `docs/leveling.md`, `docs
 
 Inherited owner decisions (`docs/style.md`, section 11): Hatch is the production look; water colours are a fixed palette with none in the gold hue; shader looks and extra water swatches are sold in the customisation shop for in-game currency; cosmetic only. This doc adds plaque styles, charms, rings and coasters to the same shop.
 
+Owner decisions on this doc (answers to its first round of open questions): (1) Honey is retuned to Tea. (2) The currency is **gold coins**, called "gold" in the shop, to keep the dungeon-crawler theme. (3) The default plaque is dark blackened iron for every player; a chosen style shows once equipped. (4) One of each trinket per glass. (5) Rare and Legendary trinkets are never sold; they are dungeon drops or treasure for completing runs. (6) Goals follow an adaptive rule (5.6), default 40 oz. (7) The workshop draft autosaves when you leave. (8) The pacing targets and prices are placeholders for leveling to tune. Section 11 records them.
+
 ---
 
 ## 1. Principles
 
 1. **Cosmetic only.** Nothing owned changes rank, goal, ml or the dungeon's difficulty. Equipped items never touch the numbers.
 2. **The bar is for ranking.** Customisation is expressed in the margins (inside the glass, beside it, on the plaque's trim). The fill line and the gold-at-goal bloom always win any conflict (section 7).
-3. **Reward showing up, not volume.** Everything is earned from goal days, levels, runs and team goals, never from raw ml and never from rank. A player with a 1,500 ml goal progresses exactly as fast as one with 3,500 ml.
+3. **Reward showing up, not volume.** Everything is earned from goal days, levels, runs and team goals, never from raw ml and never from rank. Goals adapt to each player (5.6), so a player who drinks 30 oz a day progresses exactly as fast as one who drinks 80.
 4. **Nothing is lost.** No expiry, no streak loss that removes items, no duplicates, no timed-only items that never return.
 5. **Interactable.** Every trinket and hanging cosmetic can be poked, dragged and flung like today's trinkets. Behaviours add to the physics; they never replace poke/drag/fling.
 6. **Designed for more.** New kinds of cosmetic arrive as new *slots* and new catalogue rows, not new code paths (section 2.2).
@@ -98,7 +100,7 @@ Attachment modules share one shape, parallel to `Floater`:
 
 Rarity never means "better". The hook is how surprising the behaviour is. Pips appear in UI (cards, tooltips, caption), **not** in the scene: no glow or halo marks a rare in the world, because the only glowing thing on the bar must be gold-at-goal. Legendaries get an idle flourish (a ripple ring or a beam sweep every ~10 s) visible in both looks.
 
-Gold: a few items are gold-coloured (coin, golden duck). Gold means "earned reward" (style.md), so this is allowed, but those items are small, solid (no glow, no glitter) and never emit light.
+Gold: a few items are gold-coloured (doubloon, golden duck, and the gold-coin currency icon). Gold means "earned reward" (style.md), so this is allowed, but those items are small, solid (no glow, no glitter) and never emit light. The currency is called "gold" and the water at goal is also gold, so keep the copy apart: the shop says "gold", the goal says "goal reached", and the currency icon is a small coin with an ink outline (never gold text on paper, style.md 1.6:1).
 
 ### 3.2 Sets and themes
 
@@ -109,7 +111,7 @@ A set is a theme of 4-6 items that may span slots later (a Harbour set also gets
 | Bath | Toy-box bathtime | duck, shark fin, toy submarine, golden duck | golden duck |
 | Origami | Folded paper | paper boat, crane, frog, lotus | none (lotus is the top) |
 | Harbour | Docks and tides | bobber, cork, message in a bottle, lighthouse | lighthouse |
-| Delver | Dungeon loot | d20, gold coin, skeleton key, ruby, potion vial, mimic | mimic |
+| Delver | Dungeon loot | d20, doubloon, skeleton key, ruby, potion vial, mimic | mimic |
 | Spa | Infused water | lemon slice, cucumber slice, ice cube, mint sprig | none |
 | Pond | Garden pond | lily pad, frog, dragonfly, koi | koi |
 | Seasonal | Annual windows (Winter, Spring, Summer; Autumn slot open) | snowflake, blossom petals, flamingo float | none |
@@ -152,7 +154,7 @@ Tier: C common, U uncommon, R rare, L legendary. "Exists" = already in `trinkets
 | 11 | Message in a bottle | R | Harbour | Lies on its side and rolls downhill on ripples; the tooltip shows a one-line note that changes at streak milestones |
 | 12 | Mini lighthouse buoy | L | Harbour | Tilts with the waves; its lamp sweeps a slow beam (an additive cone, no real light) across the glass, doubling in speed at goal |
 | 13 | Lucky d20 (exists) | C | Delver | Heavy and low; poke rolls it, and a natural 20 (1 in 20) throws a bright ring ripple |
-| 14 | Gold coin | C | Delver | **Sinker**: drops to the glass floor and lies there glinting; poke flips it to a random face |
+| 14 | Doubloon (named to stay distinct from the gold currency) | C | Delver | **Sinker**: drops to the glass floor and lies there glinting; poke flips it to a random face |
 | 15 | Skeleton key | U | Delver | Sinker that hangs nose-down just off the floor and sways with each ripple |
 | 16 | Ruby | R | Delver | Sinker; flashes a facet glint whenever a ripple passes over it |
 | 17 | Potion vial | R | Delver | Floats upright with a glow tinted to your own water colour; fizzes with bubbles when poked |
@@ -191,7 +193,7 @@ A look changes drawing, never hue or layout (style.md), so each trinket is autho
 
 A charm hangs from the rim on the **right-hand side** of the glass (always +x, never the left, so a neighbour's charm never collides with yours). It is a small pendulum on a short thread or chain, driven by glass acceleration, so it visibly swings when glasses reshuffle by rank or lift for a pour. Poke it and it swings with a small clink-ripple on the shelf; fling it and it spins on its tether. Cosmetic only; one charm per glass.
 
-Examples (14 to start; free text is deliberately excluded, see open question 13): brass bell, wooden fish tag, tiny key, anchor, seashell, acorn, feather, paper lantern, star token, dice charm (Delver), rope knot (Harbour), tiny crane (Origami), lemon tag (Spa), snowflake (Seasonal). Tiers C-R; the best (a lantern whose small glow is purely emissive, a bell that rings a ripple) are Rare.
+Examples (14 to start; free text is deliberately excluded, see question 13): brass bell, wooden fish tag, tiny key, anchor, seashell, acorn, feather, paper lantern, star token, dice charm (Delver), rope knot (Harbour), tiny crane (Origami), lemon tag (Spa), snowflake (Seasonal). Tiers C-R; the best (a lantern whose small glow is purely emissive, a bell that rings a ripple) are Rare.
 
 ### 4.2 Rings (stem and foot rings)
 
@@ -215,8 +217,8 @@ Starter set of 10 (price bands in 5.3):
 
 | Style | Look | Source |
 |---|---|---|
-| Aged brass | Today's default | free |
-| Blackened iron | Today's "You" plate | shop |
+| Blackened iron | Dark iron with pale lettering. **The default for every player** (owner decision) | free, owned from the start |
+| Aged brass | Today's teammate plate | shop |
 | Copper and verdigris | Green patina on copper | shop |
 | Pewter | Cool grey, fine scratches | shop |
 | Oak and brass | Wood plank with brass corner caps | shop |
@@ -224,9 +226,9 @@ Starter set of 10 (price bands in 5.3):
 | White enamel | Enamel sign with dark letters, chipped corners | shop |
 | Sandstone | Carved stone, deep cut letters | shop |
 | Driftwood and rope | Weathered plank, rope edges (Harbour) | shop, Harbour set discount |
-| Dungeon iron | Studded dark iron | dungeon reward (Delver) |
+| Studded iron | Iron with rows of studs and a heavier edge | dungeon treasure (Delver) |
 
-The plaque for your own glass today is blackened iron. With selectable styles that signal moves: see open question 4.
+**Default and "You".** Every player starts on blackened iron, and a style appears on their plaque once they equip it. Today only your own plate is iron and teammates' are brass, so the "this is mine" signal moves to the name ("You") alone, and `style.md`'s palette table (aged brass for plaques, iron for "You") needs updating. Because iron is now the plate on most of the shelf, its lettering must meet the 4.5:1 rule (style.md measures the iron lettering at 3.9:1 at the top of the plate); the plaque rework fixes that before this ships. A shelf of 15 dark plates also makes the water-coloured grooves stand out, which helps the ranking read.
 
 A later **plaque pin** slot (phase 3): one tiny emblem in the plate's top-right corner showing a completed set or a season, visible at the bar at no readability cost.
 
@@ -244,14 +246,17 @@ A later **plaque pin** slot (phase 3): one tiny emblem in the plate's top-right 
 
 | Source | Gives | Contract owner |
 |---|---|---|
-| Welcome | Pint, tumbler, all 8 waters, duck, plus a "choose 1 of 3 Commons" | this doc |
-| Level rewards | One grant per level (items on odd levels, currency on even, a milestone pick every 5th) | `leveling.md` |
-| Dungeon | A loot roll per daily run (biased to Delver), more tiers with depth | `dungeon.md` |
-| Streaks | Milestones at 7, 30, 100 days of *best streak ever* (cannot be lost) | `leveling.md` |
-| Team milestones | A shared item to every current member | this doc + `backend.md` |
-| Seasonal | A seasonal item for N goal days in a season window; reruns every year | this doc |
-| Shop | Spend currency: looks, swatches, styles, plaque styles, charms, rings, coasters, pour effects, Common trinkets | this doc |
-| Set completion | Capstone Legendary, set card, currency | this doc |
+| Welcome | Pint, tumbler, all 8 waters, blackened iron plaque, duck, plus a "choose 1 of 3 Commons" | this doc |
+| Level rewards | One grant per level (items up to Uncommon on odd levels, gold on even, a milestone pick every 5th) | `leveling.md` |
+| Dungeon drops | Items that drop during a run, up to Rare, biased to Delver | `dungeon.md` |
+| Dungeon treasure | A chest for **completing** a run; better with depth. The only route to Rare and Legendary besides drops | `dungeon.md` |
+| Streaks | Milestones at 7, 30, 100 days of *best streak ever* (cannot be lost). Up to Uncommon directly; above that they queue a treasure bonus (below) | `leveling.md` |
+| Team milestones | A shared item (up to Uncommon) to every current member | this doc + `backend.md` |
+| Seasonal | An Uncommon seasonal for N goal days in a season window; the Rare seasonal joins the dungeon loot during its window. Reruns every year | this doc |
+| Shop | Spend gold: looks, swatches, styles, plaque styles, charms, rings, coasters, pour effects, Common trinkets | this doc |
+| Set completion | Set card and gold; the set's capstone Legendary arrives as treasure in the player's next completed run | this doc |
+
+**Rule (owner decision): Rare and Legendary trinkets come only from the dungeon**, as drops or as treasure for completing runs. Nothing else grants them directly. Level and streak milestones that would grant a Rare or better instead queue a **treasure bonus**: the tier is added to the chest of the player's next completed run.
 
 Streak milestones key off the best streak ever so a broken streak removes nothing and re-earns nothing.
 
@@ -259,15 +264,15 @@ Streak milestones key off the best streak ever so a broken streak removes nothin
 
 **There are none by design.** A "roll" picks only among items you do not own in the requested tier; if the tier is exhausted it rolls up, then down; if everything eligible is owned the grant converts to currency at a fixed value per tier. A "choose" grant fixes its options when granted (so reloading cannot reroll) and offers only unowned items.
 
-Weights for a plain roll: Common 60, Uncommon 28, Rare 12, Legendary 0 (Legendaries come only from named grants: set capstones, deep dungeon, 100-day streak). Pity: at least one Uncommon+ within 5 roll-grants and one Rare+ within 12, counted from the grant log, so bad luck always ends.
+Weights for a plain roll outside the dungeon: Common 70, Uncommon 30 (Rare and Legendary cannot be rolled there). Dungeon drops and chests: Common 40, Uncommon 35, Rare 22, Legendary 3, shifting toward the higher tiers with depth. Legendaries also come from named grants: a set's capstone (as treasure), the deepest-floor first clear. Pity: at least one Uncommon+ within 5 grants and one Rare+ within 8 **dungeon** grants, counted from the grant log, so bad luck always ends.
 
 ### 5.3 Economy
 
-One soft currency (placeholder name **Droplets**; open question 1). It is earned from play and spent in the shop; it is never sold.
+One soft currency: **gold coins**, called "gold" in the shop (owner decision, to keep the dungeon-crawler theme). It is earned from play and spent in the shop; it is never sold for real money. Dungeon loot can also pay gold, so the same coin works as treasure and as shop money.
 
-- **Earn (proposal for `leveling.md`):** a full goal day 20, a day of at least 50% of goal 8, a dungeon run 10 to 30 by depth, level-ups per the pattern above. All keyed to your own goal, so low-goal players earn the same. At about five goal days a week that is about 100 a week.
+- **Earn (proposal for `leveling.md`):** a full goal day 20, a day of at least 50% of goal 8, a completed dungeon run 10 to 30 by depth (a failed run 5), level-ups per the pattern above. All keyed to your own adaptive goal (5.6), so every player earns at the same rate. At about five goal days a week that is about 100 a week.
 - **Prices (sketch; tune once the earn rate is real):** swatch 30, coloured ring or coaster 40, Common trinket 60, charm 80, pour effect 120, plaque style 150, glass style 200, shader look 400. A steady player buys a plaque style about every 1.5 weeks and a shader look about monthly.
-- **Not in the shop:** Rare and Legendary trinkets, set capstones, anything seasonal that has ended. These come from play.
+- **Not in the shop (owner decision):** Rare and Legendary trinkets, set capstones, and any seasonal that has ended. These come from the dungeon (drops and treasure) or the seasonal window. Plaque styles, charms, rings, coasters, swatches, styles, pour effects and looks are all buyable, including the Rare-looking ones; the Rare/Legendary tier applies to trinkets only.
 - The shop has a fixed stock (no rotating "today only" tiles, so no pressure). Any item can be previewed on the pedestal before buying.
 
 ### 5.4 Pacing targets (steady player, about 5 goal days a week)
@@ -285,11 +290,26 @@ A Legendary arrives at most about once every 3 weeks. These are targets for `lev
 ### 5.5 Fairness and "not grindy, not punishing"
 
 - Progress per day is capped by design (one daily dungeon roll, one level grant per level), so nothing rewards binge drinking or extra logging.
-- A failed dungeon run still pays a roll capped at Uncommon (no empty-handed days).
+- A failed dungeon run keeps the items it already dropped and pays a little gold, but has no chest (the chest is for completing a run). No empty-handed days.
+- Because Rare and Legendary trinkets are dungeon-only, a player who never enters the dungeon can own at most the Commons and Uncommons (18 of 30 trinkets, including the Uncommon seasonals). That is the owner's design; question 17 asks the dungeon doc to keep the run accessible to every player.
 - After 7 or more days away, one "welcome back" roll (up to Uncommon).
 - Items are never revoked; seasonals return yearly; no countdown on anything permanent.
 - Team milestone rewards go to **every current member** so an off day never costs you a shared reward.
-- Known loophole: a very low goal makes goal days cheap. Accepted for a team of 10-15 friends (open question 10); the daily caps bound the effect.
+- The adaptive goal (5.6) removes the old loophole of setting a tiny goal by hand, but replaces it with a softer one: drinking less lowers your goal. Daily caps on grants bound it. Questions 10 and 18 cover it.
+
+### 5.6 The goal rule and rewards (owner decision)
+
+The goal is no longer typed in by the player. The owner's rule:
+
+1. **Default goal 40 oz** (about 1,183 ml).
+2. Otherwise: take the last **28 days** of consumption, **remove the highest day**, average the rest, and take **90%** of that average.
+3. "A minimum of 3 days of 40 oz": read here as *at least 3 days of data are needed before the rule applies; until then the goal is the 40 oz default* (question 18 asks whether it meant a 40 oz floor instead).
+
+Effects on this design:
+- Rewards stay keyed to "goal reached", so pacing is the same for every player and a heavy drinker is not rewarded for volume. Because the goal sits at 90% of your typical day (minus your best day), you should hit it on most days, which matches the "not punishing" principle.
+- Goal-day detection must use **the goal in force that day** (computed from the 28 days before it, excluding the day itself). Otherwise today's total would move today's goal, and past goal days would change when old days roll off. This is a requirement for `docs/backend.md` (R13) and for streaks in `docs/leveling.md`.
+- The bar's fill (100% = goal) and gold-at-goal read exactly as before; nothing in section 7 changes, only the source of the number.
+- The store currently holds one typed `goal` (default 2500 ml) and mock teammates have fixed goals; both are replaced by the derived value, and amounts display in oz (40 oz = 1,183 ml). That belongs to `leveling.md` and `backend.md`; it is listed here because every reward trigger depends on it.
 
 ---
 
@@ -354,8 +374,8 @@ World units: 1 = 10 cm. Slot width 2.2, glass outer diameter up to about 1.55, s
 ### 7.2 Gold stays unmistakable
 
 - Only goal water glitters and glows. No cosmetic emits glow, glitter or a gold halo.
-- **Gold-coloured cosmetics** (gold coin, golden duck) are small, solid and matte-metal.
-- **Honey water vs goal gold.** Measured on the current constants: `WATER_COLORS.honey.color` (`0xe0a030`) is **ΔE76 3** from the gold absorption colour (`0xe8a33a`); the next closest water, rose, is 73. The gold *wash* in Hatch (`0xf0cf7e`) is ΔE 11 from Honey's wash. A Honey glass at the whole-bar view and a gold-at-goal glass differ only by glitter and the plaque medal, which a squint loses. `docs/style.md` keeps Honey "the closest allowed". Recommendation (open question 2): retune it to a darker, redder **Tea** (for example `#b5642a`, ΔE 29 from gold and 54 from rose), a row change in `style.md`'s table.
+- **Gold-coloured cosmetics** (doubloon, golden duck) are small, solid and matte-metal.
+- **Honey water vs goal gold.** Measured on the current constants: `WATER_COLORS.honey.color` (`0xe0a030`) is **ΔE76 3** from the gold absorption colour (`0xe8a33a`); the next closest water, rose, is 73. The gold *wash* in Hatch (`0xf0cf7e`) is ΔE 11 from Honey's wash. A Honey glass at the whole-bar view and a gold-at-goal glass differ only by glitter and the plaque medal, which a squint loses. `docs/style.md` keeps Honey "the closest allowed". **Decided (owner): retune it** to a darker, redder **Tea** (for example `#b5642a`, ΔE 29 from gold and 54 from rose; the exact swatch and its Hatch wash are chosen with the screenshot `style.md` requires for any new swatch). This is a row change in `style.md`'s water table and in `WATER_COLORS` (a `honey` key becomes `tea`; stored loadouts that say `honey` map to `tea`).
 - Information is never carried by colour alone (style.md section 9): the plaque shows the rank, the percentage and the star as well as gold.
 
 ### 7.3 The fill line stays visible
@@ -391,6 +411,8 @@ Not a schema; the properties the backend must provide.
 | R9 | **Derived, not stored:** streak, level, best streak, collection counts and set progress are derived from `entries` and inventory, so the log stays append-only (README). |
 | R10 | **Shop catalogue prices** live with the catalogue (static file, versioned), not in the database, so a price tweak ships with the site. |
 | R11 | **Migration:** a first CloudStore login imports the local `wellspring.glass` and auto-grants anything currently equipped. |
+| R13 | **Goal in force per day:** the adaptive goal (5.6) is computed from the 28 days before each day, stored as a per-day snapshot, and used for every goal-day, streak and grant decision, so history never changes when old days roll off. |
+| R14 | **Queued treasure:** a pending "treasure bonus" tier per user, consumed by the next completed dungeon run (5.1). |
 | R12 | **Privacy:** other players see only committed loadouts and your public collection count; no one sees your currency balance or your unopened grants. |
 
 ---
@@ -403,13 +425,14 @@ Everything that gives items calls one function (on the server; the client only d
 
 ```js
 grant(user, {
-  source: 'welcome' | 'level' | 'dungeon' | 'streak' | 'team' | 'season' | 'shop' | 'set',
+  source: 'welcome' | 'level' | 'dungeon' | 'streak' | 'team' | 'season' | 'shop' | 'set',   // Rare+ items: source 'dungeon' only
   sourceId: 'level:7',                 // idempotency key, unique per (user, source)
   grant:
       { type: 'item',  mode: 'fixed',  itemId: 'trinket.paper_crane' }
     | { type: 'item',  mode: 'roll',   slot?: 'trinket', tier: 'common|uncommon|rare', set?: 'delver', bias?: { delver: 3 } }
     | { type: 'item',  mode: 'choose', n: 3, slot?: 'trinket', tier: 'common|uncommon' }
-    | { type: 'currency', amount: 20 }
+    | { type: 'treasure', tier: 'rare|legendary' }     // queued; opens in the next completed run's chest
+    | { type: 'currency', amount: 20 }                 // gold coins
 })
 // -> { grantId, itemId } | { grantId, pending: [itemId, ...] } | { grantId, converted: { currency } }
 ```
@@ -423,24 +446,27 @@ Proposed reward slots; `leveling.md` confirms the levels and curve:
 | Slot | Grant |
 |---|---|
 | Level 1 (welcome) | free items + `choose` 1 of 3 Commons |
-| Odd levels | `roll` (Common 60 / Uncommon 28 / Rare 12) |
-| Even levels | `currency` |
-| Every 5th level | milestone: a style unlock, a pour effect, a plaque style, or a `choose` Rare |
-| Best streak 7 / 30 / 100 | `choose` Uncommon / `choose` Rare / `fixed` named Legendary |
-| Daily goal day | `currency` 20 (>= 50% of goal: 8) |
+| Odd levels | `roll` (Common 70 / Uncommon 30) |
+| Even levels | `currency` (gold) |
+| Every 5th level | milestone: a style unlock, a pour effect, a plaque style, or a `treasure` Rare bonus |
+| Best streak 7 / 30 / 100 | `choose` Uncommon / `treasure` Rare / `treasure` Legendary |
+| Daily goal day | `currency` 20 gold (>= 50% of the goal: 8) |
 
-Needed back from leveling: the level, goal-day and best-streak signals (derived server-side from `entries`), and whether a **skill tree** may later add *cosmetic* unlocks (it must not add stat bonuses; section 1).
+Needed back from leveling: the adaptive goal (5.6) and the level, goal-day and best-streak signals derived from it (server-side, from `entries`), and whether a **skill tree** may later add *cosmetic* unlocks (it must not add stat bonuses; section 1).
 
 ### 9.3 With the dungeon (`docs/dungeon.md`)
 
 | Signal from dungeon | Customisation response |
 |---|---|
-| `runCompleted { runId, day, depth, outcome }` | one roll, `sourceId: 'run:' + day` (one per day). Weighted 60% to Delver. Depth raises the tier cap (Uncommon at depth 1-2, Rare at 3-4, Legendary only for the named deep grant of the wisp). |
-| outcome `failed` | still pays a roll capped at Uncommon |
+| `itemDropped { runId, n, depth }` | a drop roll, `sourceId: 'drop:' + runId + ':' + n`. Tier weights per 5.2, up to Rare; 60% biased to Delver; seasonal Rares join the pool during their window |
+| `runCompleted { runId, day, depth }` | one **treasure chest**, `sourceId: 'chest:' + runId` (one run per day). Opens any queued treasure bonus, a set capstone that is now due, and gold; deeper runs raise the tier weights |
+| `runFailed { runId, depth }` | keeps the drops already granted, pays a little gold, no chest |
 | deepest-floor first clear | `fixed` grant of the Will-o'-wisp (once) |
-| a dungeon-flavoured plaque style | `fixed`: Dungeon iron on first clear of floor N |
+| a dungeon-flavoured plaque style | `fixed`: Studded iron on first clear of floor N |
 
-The dungeon may **show** the player's glass or trinket for flavour but equipment has **no gameplay effect** (cosmetic only, section 1). Every set must have at least two sources (Delver items are also in level `choose` lists and the Common ones in the shop) so a player who skips the dungeon is never locked out.
+Rare and Legendary trinkets can be granted **only** by these dungeon events. Drops are granted when they happen (so they survive a failed run); chests only on completion.
+
+The dungeon may **show** the player's glass or trinket for flavour but equipment has **no gameplay effect** (cosmetic only, section 1). Commons are also in level `choose` lists and the shop, and Uncommons in level and streak grants, so a player who skips the dungeon is never locked out of the first 18 trinkets or of any non-trinket cosmetic. Rare and Legendary trinkets are the reason to go.
 
 ### 9.4 With the bar and style workstreams
 
@@ -466,12 +492,12 @@ The dungeon may **show** the player's glass or trinket for flavour but equipment
 
 ## 10. Phasing
 
-**Phase 0: groundwork, no visible change.** Catalogue data file; loadout v2 shape plus migration of `wellspring.glass`; trinket geometry/material cache; `syncTrinkets` by id; `fill` on vessels; decide Honey (question 2).
+**Phase 0: groundwork, no visible change.** Catalogue data file; loadout v2 shape plus migration of `wellspring.glass`; trinket geometry/material cache; `syncTrinkets` by id; `fill` on vessels; swap Honey for Tea (decided).
 
 **Phase 1: MVP (the collectible loop).**
 - Local inventory (`wellspring.inventory`) and a `grant()` that leveling and dungeon stubs can call; unlock history.
 - 2 free styles (pint, tumbler), all 8 waters free, mason and goblet unlockable.
-- 10 Common trinkets: the 4 existing plus cork, lemon, cucumber, ice cube, lily pad, coin; hooks `onPoke`, `tick`, `onGoal`, `rest: 'sink'`.
+- 10 Common trinkets: the 4 existing plus cork, lemon, cucumber, ice cube, lily pad, doubloon; hooks `onPoke`, `tick`, `onGoal`, `rest: 'sink'`.
 - Workshop: tabs (Look, Collection, Stats), draft preview with commit and revert, locked states with hints, NEW badges, the reveal drop, rarity pips in tooltips.
 - Budgets and the squint test written into the review checklist.
 
@@ -479,33 +505,45 @@ The dungeon may **show** the player's glass or trinket for flavour but equipment
 - Currency and the shop (needs `leveling.md`'s economy); extra water swatches; shader-look entitlements (Rendering).
 - **Plaque styles** (after the plaque rework): the 10 starter styles.
 - **Attachments:** anchors, `syncAttachments`, first 4 charms, 4 rings, 4 coasters.
-- Uncommon and Rare trinkets with `onPour`, `onNeighbour`; sets and set cards; 2-3 pour effects; pity and server-side rolls (with the Cloudflare backend).
+- Uncommon trinkets with `onPour`, `onNeighbour`; **Rare and Legendary trinkets ship together with the dungeon's drops and chests** (they cannot be earned any other way, so they wait for `dungeon.md`'s first playable); sets and set cards; 2-3 pour effects; pity and server-side rolls (with the Cloudflare backend).
 
 **Phase 3: showcase and long tail.**
 - Cabinet and trophy shelf, saved looks, Legendaries and capstones, team milestone decor (Bar), seasonal windows, rim garnish, plaque pins, two new glass styles (beaker, stein), private furnishings, etching if everything else read well.
 
 ---
 
-## 11. Open questions (each with a recommended default)
+## 11. Decisions and open questions
+
+### Decided by the owner
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Honey vs goal gold (ΔE 3) | Retune Honey to a darker, redder **Tea** (section 7.2); `style.md`'s water table and `WATER_COLORS` get the row change |
+| 2 | Currency | **Gold coins**, called "gold" in the shop, to keep the dungeon-crawler theme (5.3). The trinket formerly called "gold coin" is the **doubloon** |
+| 3 | Plaque default | Every player starts on **blackened iron**; a chosen style shows once equipped (4.4). Aged brass becomes a shop style |
+| 4 | Duplicates in a glass | One of each trinket |
+| 5 | Rare and Legendary trinkets | Never in the shop; **dungeon drops or treasure for completing runs** (5.1, 9.3) |
+| 6 | Goal | Adaptive: default 40 oz; else 90% of the average of the last 28 days with the highest day removed; at least 3 days of data first (5.6) |
+| 7 | Workshop draft | Autosaves when you leave the workshop, with a Revert button (6.2) |
+| 8 | Pacing targets and prices | Accepted as placeholders for `leveling.md` to tune (5.3, 5.4) |
+
+### Still open (the default stands unless you say otherwise)
 
 | # | Question | Recommended default |
 |---|---|---|
-| 1 | Currency name and icon | "Droplets", a silver (not gold) drop icon, since gold means a goal reached |
-| 2 | **Honey is ΔE 3 from goal gold** (section 7.2); style.md keeps it. Retune? | Yes: replace Honey with a darker, redder Tea (about `#b5642a`) and update style.md's table |
-| 3 | Can a glass carry the same trinket twice (today it can)? | No: one of each, since you cannot own duplicates |
-| 4 | The "You" plaque is blackened iron today. With selectable styles, how do you tell yours? | Everyone sees your chosen style; the plate still says "You" to you. Retire the iron signal (a style.md change) |
-| 5 | Charms always on the right-hand side? | Yes (collision rule); revisit if a left-hand garnish is added |
-| 6 | Coaster travels with the glass (even during a pour)? | Yes, as one unit |
-| 7 | Can Rares appear in the shop? | No: Rare and Legendary trinkets are earned |
-| 8 | Are team milestone rewards for every current member? | Yes, everyone |
-| 9 | Preview autosaves on leaving the workshop? | Yes, with a Revert button |
-| 10 | Low goals make goal days cheap. Police it? | No; daily caps bound it for a team of friends. Revisit if abused |
-| 11 | Seasonals return yearly, no "first year" badge? | Yes, no badge, no FOMO |
-| 12 | A fourth trinket slot as a reward? | No: fixed at 3 (bar clearance). Offer saved looks instead |
+| 9 | Charms always on the right-hand side? | Yes (collision rule); revisit if a left-hand garnish is added |
+| 10 | The adaptive goal falls when you drink less, so goal days get easier. Add a floor? | Yes: never below 25 oz, so rewards cannot be farmed by drinking almost nothing (the 40 oz default is the upper start, not a floor) |
+| 11 | Coaster travels with the glass (even during a pour)? | Yes, as one unit |
+| 12 | Team milestone rewards for every current member? | Yes, everyone |
 | 13 | Free text on charms (name tags)? | No in v1 (moderation burden and legibility); preset initials later |
-| 14 | Show other players' flourishes (idle sweeps, hops)? | Yes by default, off when Reduced motion is on; a Settings toggle |
-| 15 | Tabs in the existing 330 px panel, or a wider panel? | Tabs in the same panel (phone bottom-docked at 42vh stays) |
-| 16 | Which sets exist at launch? | Bath, Origami, Harbour, Delver, Spa, Pond; Autumn seasonal is the first new seasonal after launch |
+| 14 | Seasonals return yearly, no "first year" badge? | Yes, no badge, no FOMO |
+| 15 | A fourth trinket slot as a reward? | No: fixed at 3 (bar clearance). Offer saved looks instead |
+| 16 | Show other players' flourishes (idle sweeps, hops)? | Yes by default, off when Reduced motion is on; a Settings toggle |
+| 17 | Rare and Legendary are dungeon-only, so a player who skips the dungeon owns at most 18 of 30 trinkets. Does `dungeon.md` keep the run open to everyone (no gear or level wall)? | Yes: a daily run any player can complete, so the best trinkets are a habit, not a gate |
+| 18 | Read "a minimum of 3 days of 40 oz" as: the goal needs at least 3 days of data, 40 oz until then? | Yes (the alternative reading is a 40 oz floor, which would stop the goal ever adapting downward; question 10 offers a lower floor instead) |
+| 19 | The set capstone Legendary arrives as treasure in your next completed run, not on the spot | Yes: it keeps "Legendaries only from the dungeon" true |
+| 20 | Tabs in the existing 330 px panel, or a wider panel? | Tabs in the same panel (phone bottom-docked at 42vh stays) |
+| 21 | Sets at launch | Bath, Origami, Harbour, Delver, Spa, Pond; Autumn is the first new seasonal after launch |
 
 ---
 
