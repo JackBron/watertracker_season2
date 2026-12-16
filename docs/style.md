@@ -89,12 +89,12 @@ All values below are lifted from code. Use these before inventing new ones; a ne
 | mint | `#58cc8a` | `#b2e6c4` |
 | rose | `#e0709c` | `#f2bdd0` |
 | lavender | `#9278dc` | `#cdc0f0` |
-| honey | `#e0a030` | `#f2d498` |
+| tea (replaces honey) | `#b5642a` | `#e6b892` **[provisional]** |
 | ink | `#2445a8` | `#8a9ed8` |
 
-New water colours [rule]: mid saturation, one clear hue, readable against plaster, oak and a white page. Keep them at least visibly distinct from gold (so `honey` stays the most orange one; do not add a yellow or amber water).
+New water colours [rule]: mid saturation, one clear hue, readable against plaster, oak and a white page. Keep them at least visibly distinct from gold (so `tea` stays the most orange one; do not add a yellow or amber water). Honey was retired because it measured ΔE 3 from goal gold (see `docs/customization.md` 7.2); stored `honey` loadouts map to `tea`.
 
-**Colour picker** (owner decision: a fixed palette, no colour wheel) [rule]: the player chooses from a predefined palette of swatches, none of them in the gold/amber hue band (so gold keeps meaning "goal reached"; `honey` is the closest allowed and stays the most orange). Each swatch is a `{ color, wash }` pair authored by hand, like the table above, and passes the "new water colours" rule. Adding a swatch needs a row in that table and a screenshot of it in both its glass and its plaque groove. Colours beyond the base palette can be shop items (below). Store the swatch key, not a free hex.
+**Colour picker** (owner decision: a fixed palette, no colour wheel) [rule]: the player chooses from a predefined palette of swatches, none of them in the gold/amber hue band (so gold keeps meaning "goal reached"; `tea` is the closest allowed and stays the most orange). Each swatch is a `{ color, wash }` pair authored by hand, like the table above, and passes the "new water colours" rule. Adding a swatch needs a row in that table and a screenshot of it in both its glass and its plaque groove. Colours beyond the base palette can be shop items (below). Store the swatch key, not a free hex.
 
 ### Gold [current: `vessels.js` `GOLD`, `plaques.js`]
 Absorption `#e8a33a`, amber depths (0.72, 0.44, 0.13), pale surface (1.14, 1.04, 0.86), glow `#ffb84a`, Hatch wash `#f0cf7e`, caustic `#ffd27a`; plaque goal bar `#e8b64a`; rank medal `#f5d36b`.
