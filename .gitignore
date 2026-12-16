@@ -1,0 +1,6 @@
+# local-only Claude settings and OS clutter
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wellspring · water tracker (proof of concept)</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-mode="hatch" data-space="bar">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+
+  <!-- bar -->
+  <section class="card today bar-only" aria-label="Today">
+    <div class="brand">Wellspring <em>proof of concept</em></div>
+    <div class="date" id="date"></div>
+    <div class="readout"><span id="total">0</span><span class="unit">ml</span><span class="of">/ <span id="goal">2,500</span></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="pct" id="pct"></div>
+    <div class="rank" id="rank"></div>
+    <h3><span>Your day</span><span id="count"></span></h3>
+    <ol class="log" id="log"></ol>
+  </section>
+  <div id="focus" class="focus bar-only" hidden></div>
+
+  <!-- workshop -->
+  <section id="workshopHud" class="card space-hud workshop-only" aria-label="Your glass">
+    <h2>Your glass</h2>
+    <h4>Style</h4><div class="styles chips"></div>
+    <h4>Colour</h4><div class="tints"></div>
+    <h4>Trinkets <small>up to 3 float in your glass</small></h4>
+    <div class="slots"></div>
+    <div class="collection chips"></div>
+    <h4>Stats</h4><div class="stats"></div>
+  </section>
+
+  <!-- dungeon -->
+  <section id="dungeonHud" class="dungeon-hud dungeon-only"><b>The Daily Depths</b><span class="state"></span></section>
+
+  <button id="navLeft" class="nav left" hidden></button>
+  <button id="navRight" class="nav right" hidden></button>
+
+  <details class="card style" aria-label="Settings">
+    <summary>Settings</summary>
+    <div class="seg" id="modes"><button data-mode="0">Realistic</button><button data-mode="1">Hatch</button></div>
+    <label>Ink contrast <input type="range" id="contrast" min="0.8" max="2.2" step="0.01"></label>
+    <label>Ambient occlusion <input type="range" id="ao" min="0" max="1.2" step="0.01"></label>
+    <label>Colour wash <input type="range" id="wash" min="0" max="1" step="0.01"></label>
+    <label class="check"><input type="checkbox" id="compare"> Compare with realistic</label>
+    <hr>
+    <label>Shelf order
+      <select id="order"><option value="rank">Ranked by % of goal</option><option value="fixed">Fixed seats</option></select>
+    </label>
+    <label>Camera follows fills
+      <select id="follow"><option value="me">Only me</option><option value="all">Everyone</option><option value="off">Off</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="simulate"> Simulate teammates</label>
+    <label>Players: <output id="playersOut"></output> <input type="range" id="players" min="2" max="15" step="1"></label>
+    <label>Daily goal <span class="goalrow"><input type="number" id="goalInput" min="250" step="250"> ml</span></label>
+  </details>
+
+  <nav class="cups" id="cups" aria-label="Log a drink"></nav>
+  <div class="sync"><i></i>Local mode · teammates simulated · cloud sync not connected</div>
+  <div id="tip" class="tip" hidden></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
