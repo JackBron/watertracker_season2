@@ -6,6 +6,7 @@ import { separateFloaters } from '../core/trinkets.js';
 import { Stream } from '../core/fx.js';
 import { WATER_LAYER, CLEAN_LAYER } from '../core/stylize.js';
 import { canvasTex, woodTexture } from '../core/textures.js';
+import { createPlaque, PLAQUE_H } from './plaques.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -104,23 +105,26 @@ export function createBar(ctx) {
   const seats = ctx.players.map((player) => {
     const jar = buildGlass(player.glass, lightDir);
     root.add(jar.group); scene.add(jar.decals);
-    const el = document.createElement('div');
-    el.className = 'plaque' + (player.isYou ? ' you' : '');
-    el.innerHTML = '<em></em><b></b><span class="n"></span><i><u></u></i>';
-    $('#labels').appendChild(el);
-    const seat = { player, jar, displayMl: 0, queue: [], home: new THREE.Vector3(), shelf: 0, move: null, rank: 0,
-      label: { el, rank: el.querySelector('em'), name: el.querySelector('b'), n: el.querySelector('.n'), bar: el.querySelector('u') } };
-    seat.label.name.textContent = player.name;
+    const seat = { player, jar, displayMl: 0, queue: [], home: new THREE.Vector3(), shelf: 0, slot: 0, move: null, rank: 0 };
     jar.seat = seat;
     return seat;
   });
   const you = seats.find((s) => s.player.isYou);
 
+  // a metal plaque riveted to the shelf edge under every slot, top flush with the shelf
+  const plaques = seats.map((_, i) => {
+    const pl = createPlaque(i), p = slotPos(i);
+    pl.mesh.position.set(p.x, shelfY(p.shelf) - 0.03 - PLAQUE_H / 2, shelfFront(p.shelf) + 0.019);
+    pl.mesh.userData.slot = i;
+    root.add(pl.mesh);
+    return pl;
+  });
+
   const ordered = () => (ctx.settings.order === 'rank'
     ? seats.slice().sort((a, b) => pct(b.player) - pct(a.player) || a.player.name.localeCompare(b.player.name)) : seats.slice());
   function assignSlots(animate) {
     ordered().forEach((s, i) => {
-      s.rank = i + 1;
+      s.rank = i + 1; s.slot = i;
       const h = slotPos(i);
       s.shelf = h.shelf;
       if (h.equals(s.home)) return;
@@ -217,7 +221,6 @@ export function createBar(ctx) {
 
   // ---------------------------------------------------------------- per frame
   let rankTick = 0, labelTick = 0;
-  const _v = new THREE.Vector3();
   function update(dt, time) {
     if ((rankTick += dt) > 0.6) {
       rankTick = 0;
@@ -246,41 +249,26 @@ export function createBar(ctx) {
       separateFloaters(jar.floaters);
     }
 
-    // plaques sit on the shelf edge under each glass
-    const active = ctx.director?.current === 'bar';
     const focus = view.focused;
-    // each plaque is exactly one shelf slot wide (less a gap) so neighbours can never overlap;
-    // the text scales with it
-    const a = new THREE.Vector3(0, shelfY(0), JAR_Z).project(camera), b = new THREE.Vector3(SLOT, shelfY(0), JAR_Z).project(camera);
-    const slotPx = Math.abs(b.x - a.x) * 0.5 * innerWidth;
-    // capped, so zooming in on one glass doesn't stretch its plaque across the screen
-    $('#labels').style.setProperty('--slotw', `${clamp(slotPx - 10, 40, 170).toFixed(1)}px`);
-    $('#labels').style.setProperty('--plaque', clamp(slotPx / 140, 0.55, 1.1).toFixed(3));
-    for (const s of seats) {
-      const p = s.jar.group.position, L = s.label;
-      _v.set(p.x, (s.move ? p.y : s.home.y) - 0.04, shelfFront(s.shelf) + 0.03).project(camera);
-      if (!active || _v.z > 1) { L.el.style.opacity = 0; continue; }
-      L.el.style.transform = `translate(${(_v.x * 0.5 + 0.5) * innerWidth}px, ${(-_v.y * 0.5 + 0.5) * innerHeight}px) translateX(-50%)`;
-      L.el.style.opacity = focus && focus !== s ? 0 : 1; // zoomed in: only that glass's plaque, so none overlap it
-      L.el.classList.toggle('pouring', !!s.queue[0]?.started);
-    }
     if ((labelTick += dt) > 0.12) {
       labelTick = 0;
       for (const s of seats) {
-        const L = s.label, r = s.displayMl / s.player.goal;
-        L.rank.textContent = `#${s.rank}`;
-        L.el.dataset.medal = ctx.settings.order === 'rank' && s.rank <= 3 ? s.rank : '';
-        L.n.textContent = `${fmt(s.displayMl)} ml · ${Math.round(r * 100)}%`;
-        L.el.title = `${s.player.name}: ${fmt(s.displayMl)} of ${fmt(s.player.goal)} ml`;
-        L.bar.style.width = `${clamp(r, 0, 1) * 100}%`;
+        plaques[s.slot].show({
+          rank: s.rank, name: s.player.isYou ? 'You' : s.player.name, ml: s.displayMl, pct: s.displayMl / s.player.goal,
+          you: s.player.isYou, medal: ctx.settings.order === 'rank' && s.rank === 1, water: s.player.glass.water,
+        });
       }
       if (focus) updateCaption();
     }
   }
 
   // ---------------------------------------------------------------- input
-  const seatMeshes = () => seats.flatMap((s) => [s.jar.glass, s.jar.water.mesh]);
-  const hitSeat = (ray) => ray.intersectObjects(seatMeshes(), false)[0]?.object.userData.vessel?.seat ?? null;
+  const seatMeshes = () => seats.flatMap((s) => [s.jar.glass, s.jar.water.mesh]).concat(plaques.map((p) => p.mesh));
+  const hitSeat = (ray) => {
+    const o = ray.intersectObjects(seatMeshes(), false)[0]?.object;
+    if (!o) return null;
+    return o.userData.vessel?.seat ?? seats.find((s) => s.slot === o.userData.slot) ?? null; // a glass, or the plaque under it
+  };
   function nearestSeatOnScreen(ev) {
     let best = null, bd = Infinity; const v = new THREE.Vector3();
     for (const s of seats) {

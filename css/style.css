@@ -71,20 +71,6 @@ h3 span:last-child { letter-spacing: .02em; text-transform: none; font-weight: 4
 .sync { position: fixed; left: 18px; bottom: 18px; font: 11px var(--mono); color: var(--ink-soft); background: color-mix(in srgb, var(--paper) 85%, transparent); padding: 2px 6px; border-radius: 2px; display: flex; align-items: center; gap: 6px; }
 .sync i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink-soft); }
 
-#labels { position: fixed; inset: 0; pointer-events: none; }
-.plaque { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .5em; align-items: baseline;
-  width: var(--slotw, 120px); font: calc(10px * var(--plaque, 1)) / 1.25 var(--mono); color: #f4ead2; white-space: nowrap; overflow: hidden;
-  background: linear-gradient(#b8924a, #8c6a2e); border: 1px solid #5a4218; border-radius: 2px; padding: .3em .6em .4em;
-  box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 1px 2px 0 rgba(0,0,0,.45); transition: opacity .3s; pointer-events: auto; }
-.plaque em { grid-row: span 2; font: 700 1.3em var(--serif); font-style: normal; color: #fff6dc; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
-.plaque b { font: 600 1.2em var(--serif); color: #fffaf0; overflow: hidden; text-overflow: ellipsis; }
-.plaque .n { grid-column: 2; overflow: hidden; text-overflow: ellipsis; }
-.plaque i { grid-column: 1 / -1; display: block; height: .4em; margin-top: .3em; background: rgba(0,0,0,.35); }
-.plaque i u { display: block; height: 100%; width: 0; background: #9fe0ff; }
-.plaque.you { background: linear-gradient(#2c3446, #161b26); border-color: #0b0e14; color: #dfe6f3; }
-.plaque.you b, .plaque.you em { color: #fff; }
-.plaque[data-medal="1"] em::after { content: "★"; color: #ffe27a; font-size: .8em; }
-.plaque.pouring { outline: 2px dashed var(--water); outline-offset: 2px; }
 .rank { margin-top: 4px; font: 700 12px var(--mono); }
 .focus { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 14px;
   max-width: 46vw; padding: 8px 16px; background: color-mix(in srgb, var(--paper) 90%, transparent); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); border-radius: 3px; }
@@ -118,8 +104,8 @@ body[data-mode=realistic] { --paper: #f4f1ea; }
 [hidden] { display: none !important; }
 
 /* ---------------------------------------------------------------- spaces */
-.bar-only, .workshop-only, .dungeon-only, #labels { transition: opacity .45s; }
-body:not([data-space=bar]) .bar-only, body:not([data-space=bar]) #labels { opacity: 0; pointer-events: none; }
+.bar-only, .workshop-only, .dungeon-only { transition: opacity .45s; }
+body:not([data-space=bar]) .bar-only { opacity: 0; pointer-events: none; }
 body:not([data-space=workshop]) .workshop-only { opacity: 0; pointer-events: none; }
 body:not([data-space=dungeon]) .dungeon-only { opacity: 0; pointer-events: none; }
 
@@ -169,4 +155,3 @@ body:not([data-space=dungeon]) .dungeon-only { opacity: 0; pointer-events: none;
   #workshopHud { top: auto; bottom: 86px; left: 10px; right: 10px; width: auto; max-height: 42vh; }
   .nav { top: auto; bottom: 150px; transform: none; }
 }
-body:not([data-space=bar]) .plaque { pointer-events: none; }

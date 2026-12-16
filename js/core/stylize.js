@@ -124,9 +124,10 @@ vec3 realistic(vec2 uv) {
   return c;
 }
 
-// Ink and watercolour. The paper is washed with the image's own colour and value (lifted toward the
-// paper), so lettering, wood grain and labels stay readable. Hatching only describes shadow, and outlines
-// carry the form. Signs and other text are on the "clean" layer and never get hatched over.
+// Ink and colour. The page carries the Realistic look's own colour (a touch richer), with paper as grain
+// rather than a cream tint, so the saturation matches Realistic. Hatching only describes shadow, and
+// outlines carry the form. Signs and plaques (the "clean" layer) show their Realistic pixels untouched
+// by hatching, wash or highlight bleaching, so their lettering stays crisp.
 vec3 hatchLook(vec2 uv) {
   float ao = ambientOcclusion(uv);
   vec3 raw = grade(uv);
@@ -141,6 +142,7 @@ vec3 hatchLook(vec2 uv) {
   // water alpha runs 0.75 (bottom) -> 1.0 (surface), so it also tells us how deep this pixel is
   float wm = smoothstep(0.64, 0.74, mk.a);
   float clean = smoothstep(0.3, 0.42, mk.a) * (1.0 - smoothstep(0.55, 0.62, mk.a));
+  glint *= 1.0 - clean;                                          // never bleach a plaque's lettering
   float depthT = clamp((mk.a - 0.75) / 0.25, 0.0, 1.0);            // 0 at the bottom, 1 at the surface
   vec3 wash1 = clamp(mk.rgb / max(smoothstep(0.0, 0.75, mk.a), 0.001), 0.0, 1.0);
   // deeper water: the wash squared (richer, darker); near the surface: the wash, slightly lifted
@@ -168,13 +170,18 @@ vec3 hatchLook(vec2 uv) {
   float near = 1.0 - smoothstep(10.0, 40.0, d);
   float outline = smoothstep(0.3, 0.75, max(edges(uv, 1.0), edges(uv, mix(1.0, 2.2, near) * dpr) * near)) * mix(0.75, 1.0, near);
 
-  // watercolour fill
+  // colour fill: Realistic colour, slightly richer, with the paper only as grain
   vec3 paperC = paperAt(p);
-  vec3 lifted = mix(col, vec3(1.0), 0.16) / 0.94;
-  vec3 fill = paperC * mix(vec3(1.0), lifted, mix(wash, 1.0, clean));
-  vec3 waterFill = paperC * waterWash * mix(0.9, 1.04, L);
-  fill = mix(fill, waterFill, wm * (0.45 + 0.5 * wash) * (1.0 - surface * 0.35));
+  vec3 grain = paperC / paper;                                   // ~1, carries the paper texture
+  vec3 rich = clamp(mix(vec3(L), col, 1.18), 0.0, 1.0);          // a little more saturated than Realistic
+  vec3 colour = mix(rich, vec3(1.0), 0.05) * grain;
+  vec3 fill = mix(paperC, colour, wash);                         // wash 0 = paper-toned, 1 = full colour
+  // water: its Realistic colour and depth, blended with the painted wash so it still reads as drawn water
+  vec3 waterFill = mix(paperC * waterWash * mix(0.9, 1.04, L), colour, 0.55 * wash);
+  fill = mix(fill, waterFill, wm * (0.5 + 0.45 * wash) * (1.0 - surface * 0.3));
   fill = mix(fill, vec3(1.0), glint * 0.9);
+  // clean layer (plaques, signs): the true pixels, a whisper of paper grain
+  fill = mix(fill, raw * mix(vec3(1.0), grain, 0.4), clean);
 
   vec3 inkC = mix(ink, waterInk, wm * (1.0 - outline * 0.6));
   return mix(fill, inkC, clamp(max(inkAmt * 0.85, outline), 0.0, 1.0) * 0.92);
@@ -205,7 +212,7 @@ export class Stylizer {
     this.uniforms = {
       tColor: { value: this.colorRT.texture }, tND: { value: this.ndRT.texture }, tMask: { value: this.maskRT.texture },
       res: { value: new THREE.Vector2(1, 1) }, dpr: { value: 1 }, mode: { value: 1 }, time: { value: 0 },
-      wash: { value: 0.7 }, exposure: { value: 0.85 }, split: { value: 0 }, contrast: { value: 1.35 },
+      wash: { value: 1.0 }, exposure: { value: 0.85 }, split: { value: 0 }, contrast: { value: 1.35 },
       far: { value: camera.far }, invProj: { value: new THREE.Matrix4() }, aoStrength: { value: 0.6 }, aoRadius: { value: 0.5 },
       paper: { value: new THREE.Color().setRGB(0.945, 0.918, 0.851) }, // display-space colours
       ink: { value: new THREE.Color().setRGB(0.11, 0.135, 0.19) },

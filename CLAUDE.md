@@ -25,6 +25,7 @@ js/core/            shared engine. Changes here affect every space.
   roster.js         players: "you" from the store, teammates mocked + simulated
 js/spaces/          one file per place in the room
   bar.js            ranked back-bar shelf (front wall)
+  plaques.js        rustic metal name plaques fixed to the shelf slots (canvas-textured, CLEAN_LAYER)
   hall.js           floor + all three walls (one plaster/wainscot treatment; cuts the dungeon opening)
   workshop.js       left: pedestal glass + customisation/stats panel (#workshopHud)
   dungeon.js        right: placeholder door (#dungeonHud)
@@ -49,7 +50,7 @@ A space module exports `createX(ctx, layout)` and returns:
 ## Workstreams (one Claude session each, on its own branch)
 | Workstream | Owns | Touches core? |
 |---|---|---|
-| Bar / leaderboard | spaces/bar.js, plaque CSS | rarely |
+| Bar / leaderboard | spaces/bar.js, spaces/plaques.js | rarely |
 | Workshop / customisation | spaces/workshop.js, glass.js, trinket models | glass.js, trinkets.js |
 | Dungeon | spaces/dungeon.js (+ new files under js/dungeon/) | no |
 | Rendering & water | core/stylize.js, vessels.js, fx.js, stage.js | owns core |
