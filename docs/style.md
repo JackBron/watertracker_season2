@@ -22,9 +22,9 @@ Tie-breakers: tactile beats clean; colour beats line weight; readable text beats
 
 ## 2. The two looks
 
-| | Hatch (default) | Realistic |
+| | Hatch (production) | Realistic |
 |---|---|---|
-| Use | The look to design for. Default for everyone (`wellspring.mode` = 1). | A fallback and a comparison (`H` key, "Compare" split). Must never break. |
+| Use | **The production style** (owner decision). The only look players see by default; the look to design for. | Dev reference and fallback only: `H` key, "Compare" split, `?debug`. Not a player-facing choice. Must never break. |
 | Colour | Realistic colour, slightly richer (1.18x saturation), paper grain on top | ACES tone map, vignette, film grain |
 | Form | Ink outlines + shadow hatching | Shading and AO only |
 | Water | Painted wash per water colour, horizontal strokes, deeper = darker | Physical transmission and absorption |
@@ -34,9 +34,14 @@ Tie-breakers: tactile beats clean; colour beats line weight; readable text beats
 - Lettering stays legible and un-hatched (clean layer, section 5).
 - Gold-at-goal is unmistakable and the colour of the water is identifiable.
 - The HUD cards are identical; only `--paper` shifts (`#f1ead9` Hatch, `#f4f1ea` Realistic, `css/style.css`).
-- Build and review new work in Hatch first, then press `H` and check Realistic.
+- Build and review new work in Hatch first, then press `H` and check Realistic (kept as the reference render).
 
-Do not add a third look without an owner decision.
+### Future looks (purchasable shader styles) [rule]
+The owner is open to extra shader styles later, sold as options. Hatch stays the default and the free baseline. A new look:
+- is another mode of the same post-process (`stylize.js`), reading the same inputs (colour, normals/depth, water mask, clean layer), so spaces never need to know which look is active;
+- must satisfy the whole "must stay true" list above and the section 9 contrast rules, and ships with its own palette-safe paper/ink pair for the HUD;
+- passes the section 10 checklist in full and costs no more than Hatch (section 9 budgets);
+- is unlocked through the progression/backend design (entitlement in the store), never by hard-coding in a space. The look setting lives in Settings, Display (section 7).
 
 ---
 
@@ -87,6 +92,8 @@ All values below are lifted from code. Use these before inventing new ones; a ne
 | ink | `#2445a8` | `#8a9ed8` |
 
 New water colours [rule]: mid saturation, one clear hue, readable against plaster, oak and a white page. Keep them at least visibly distinct from gold (so `honey` stays the most orange one; do not add a yellow or amber water).
+
+**Colour picker** (owner decision: a colour wheel and/or a predefined selection) [rule]: offer the preset swatches above first, plus a wheel for custom colours. The wheel is *constrained*, not free: the player chooses hue; saturation and lightness are clamped to the range the presets occupy (roughly HSL S 50-80%, L 40-62%, to be checked against the presets), a band around gold/amber hue is steered away from or snapped to `honey`, and `wash` is **derived** from `color` (lighten about 45% and desaturate about 10%, matching the preset pairs), never chosen by the player. The same stored hex feeds the glass, the plaque groove and the Hatch wash, so every look stays correct. Store one hex, not two (customisation and backend designs).
 
 ### Gold [current: `vessels.js` `GOLD`, `plaques.js`]
 Absorption `#e8a33a`, amber depths (0.72, 0.44, 0.13), pale surface (1.14, 1.04, 0.86), glow `#ffb84a`, Hatch wash `#f0cf7e`, caustic `#ffd27a`; plaque goal bar `#e8b64a`; rank medal `#f5d36b`.
@@ -178,7 +185,7 @@ Everything here is in `js/core/stylize.js`. Constants are in CSS pixels unless n
 - Do not hatch light surfaces, and do not add hatching in the shader per object. Only tone drives it.
 - Do not draw outlines in colour or thicker than the near limit. Never use black; ink is `#1c2230`.
 - Do not post-process on the page (no CSS filters or blend modes over the canvas).
-- Do not tune `contrast`, `aoStrength`, or `wash` in code without an owner decision: the sliders exist for the user, the defaults are the art direction.
+- Do not change the defaults of `contrast`, `aoStrength`, or `wash` in code without an owner decision: the defaults are the art direction. Players adjust them in Settings, Display (section 7) within clamped ranges.
 
 ---
 
@@ -204,7 +211,7 @@ Only when it cannot be done procedurally *and* it passes all of these:
 4. **Weight:** one sheet or atlas of at most 512 x 512 per effect, PNG with alpha, under 150 KB; the whole site's image payload stays under 1 MB.
 5. **Loading:** the scene works (with a procedural stand-in) if the image fails to load.
 
-**Worked example: hand-drawn flame sprites** (floated for the torches) [rule if adopted]:
+**Worked example: hand-drawn flame sprites** (approved for the torches) [rule]:
 - 4-8 frames in one atlas, played at 8-12 fps with the existing flicker driving scale and brightness (`fire.js` sines), so it feels hand-animated but still tied to the light.
 - Colours from the fire row in section 3; ink outline baked in (the flame is excluded from the outline pass).
 - Keep it bright: Hatch only strikes tones below luma .53, so a flame at luma above .6 is never hatched. Alpha-blended, not additive (additive washes out to white).
@@ -251,6 +258,13 @@ Metal, wood and stone signs are *geometry with a canvas texture* and `CLEAN_LAYE
 | Dungeon | Dark caption card bottom-centre above the drink buttons. |
 Keep HUD within about 40% of the width on desktop so the scene stays the subject. A new space's HUD gets class `<id>-only` and follows the same card; it must not cover the thing the space is about.
 
+### Settings menu [rule; owner decisions]
+Today one flat Settings card mixes art sliders with gameplay options. Reorganise it into collapsible sections in the same card style:
+- **Display:** shader look (Hatch now; purchasable looks later), ink contrast, colour wash, ambient occlusion, and other visual options as they arrive (for example outline weight, paper grain). Sliders have clamped ranges with a "Reset to default" button. Realistic is not offered here.
+- **Accessibility and performance:** Reduced motion (starts from the system setting), Low-power mode (device pixel ratio 1, no AO, fewer bubbles), possibly text size. Both live here together.
+- **Game:** shelf order, camera follow, goal, teammate simulation (dev only).
+All values persist under `wellspring.` keys.
+
 ### Responsive (breakpoint 760 px) [current]
 - Today card collapses to total + goal bar (log hidden), full width at the top. Settings becomes a bar above the drink buttons with only the mode switch. Drink buttons stretch to full width. Workshop panel docks at the bottom (max 42vh). Side nav tabs sit above Settings. The bar camera fits to the free area (`ctx.fit`).
 - **Check at 375 x 812 and 760 x 900** and a short landscape phone (about 700 x 360) [rule]. Nothing may overlap the glass being discussed, and every control must remain reachable.
@@ -283,7 +297,7 @@ Motion is slow and physical: things have weight and settle. No bouncing UI, no s
 Nothing sits perfectly still: water has random tiny ripples (about 1.4 /s per glass) and a faint slosh; bubbles rise (0.8 /s per glass, pool of 600); caustics shimmer; floaters drift; torch flames flicker on layered sines (embers: 22, rising 0.8-2 s); the hatch water strokes wave. Glasses with calm water sleep after 4 s to save work. New spaces get an equivalent idle loop (something gently moving) but never anything that animates the whole screen.
 
 ### Reduced motion [proposed: not implemented today]
-Respect `prefers-reduced-motion: reduce` and expose a Settings toggle ("Calm mode") that overrides it:
+Respect `prefers-reduced-motion: reduce` as the starting value and expose a **Reduced motion** toggle in Settings, Accessibility and performance (owner decision) that overrides it:
 - Camera turns become a 0.2 s fade or jump; rank swaps and fills teleport and ripple once; door snaps open.
 - Idle ripples, bubbles and torch flicker drop to 25% rate or a static frame; hatch water strokes stop waving; no gold glitter.
 - CSS transitions to 0.
@@ -309,7 +323,13 @@ Respect `prefers-reduced-motion: reduce` and expose a Settings toggle ("Calm mod
 | "You" plaque `#e3b45a` on iron | 5.9:1 mid, 3.9:1 top | Pass / marginal |
 | Gold `#e8b64a` on paper | 1.6:1 | **Never use gold for text on paper** |
 
-Fixes [proposed]: add a text-only token `--water-text` darker than `--water` (`#1f6585` gives 5.4:1 on paper and 5.7:1 on the Realistic paper) and use it for amounts; darken plaque lettering to `rgba(25,14,2,.95)` and keep the amount line above the plate's darkest third.
+Fixes (owner approved) [rule]: add a text-only token `--water-text` darker than `--water` (`#1f6585` gives 5.4:1 on paper and 5.7:1 on the Realistic paper) and use it for amounts.
+
+**Plaque lettering needs a rework, not a tweak** (owner: "barely legible on the screen"). The cause is size more than colour: at the whole-bar view with 15 players and a 1024 px window a plaque is only about 80 px wide, so name capitals are about 8 px tall and the amount line about 5 px. Rules for the Bar workstream [rule; the exact layout is theirs]:
+- Everything readable at the whole-bar camera is at least 9 px tall on screen at 1024 x 768 with 15 players (at least 12 px for the name if possible).
+- Far view shows the rank numeral and the name, larger and bold, on a flat plate area. Put the amount and % on the focus caption and tooltip (they already show them), or drop them from the plate unless they meet the same size.
+- Lettering contrast at least 7:1 against the plate behind it, measured at the darkest point under the text; keep patina and scratches away from the text zone. Light engraved lettering on the dark iron plate style tests better than dark on brass (5.9:1 vs 3.3:1 on the amount line today), so evaluate making all plates dark with warm light lettering.
+- Check legibility in both Hatch and Realistic and at 760 px width, where plates shrink further.
 
 Other rules [rule]:
 - Information is never carried by colour alone: ranks have numbers, goal reached has the medal and "Goal reached" text as well as gold, water colours have names.
@@ -339,7 +359,7 @@ Budgets [proposed]:
 - **Transparent layers:** each extra full-screen transparent pass is expensive; particles use instancing (`Drops`, `Bubbles`) and cap counts (240 drops, 600 bubbles).
 - **Per-frame allocations:** avoid `new Vector3` in hot loops where it is easy to; sleeping vessels already skip simulation.
 - **Load:** first render under 2 s on broadband; no blocking image loads.
-- Quality escape hatch [proposed]: a low-power setting that drops DPR to 1, skips AO, and halves ambient bubbles.
+- Quality escape hatch (owner approved): a **Low-power mode** in Settings, Accessibility and performance (with Reduced motion) that drops DPR to 1, skips AO, and halves ambient bubbles; offer it automatically if frames stay under 30 fps for several seconds.
 
 ---
 
@@ -364,23 +384,32 @@ Run the site (`python tools/serve.py 8180`, `?debug`) and tick each:
 
 ---
 
-## 11. Open questions (with recommended defaults)
+## 11. Decisions and open questions
 
+### Decided by the owner [rule]
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Outside art, hand-drawn flame sprites | **Yes**, under the section 6 limits (<= 512 px atlas, CC0 or own art, procedural fallback, real light kept). |
+| 2 | Realistic | **Not a player option.** Hatch is the production style; Realistic stays as a dev reference. Extra shader looks may come later as purchasable options (section 2). |
+| 3 | Visual sliders | **Yes**, in a Settings, Display section: contrast, wash, AO and other visual options (section 7). |
+| 5 | Reduced motion | **Yes**, a Settings toggle that starts from the system setting (section 8). |
+| 6 | Contrast fixes | **Yes**: `--water-text`, and the plaque lettering is **reworked for legibility** (section 9). |
+| 7 | Fonts | **System fonts** only. |
+| 8 | Low-power mode | **Yes**, in the same Settings section as Reduced motion. |
+| 9 | Water colours | **A colour wheel plus predefined swatches**, with clamped saturation and lightness and a derived wash (section 3). |
+| 10 | Sound | **Out of scope.** |
+| 11 | Plaque gold bar | **Match the water gold** `#e8a33a`. |
+
+### Still open
 | # | Question | Recommended default |
 |---|---|---|
-| 1 | Allow hand-drawn flame sprites (and other outside art) for the dungeon torches? | **Yes, as an experiment** under the section 6 limits (<= 512 px atlas, CC0 or own art, procedural fallback). Keep the real light. |
-| 2 | Keep Realistic as a user-facing option, or make it a debug/accessibility fallback only? | **Keep it in Settings**, but not on the default path; every PR still checks both. |
-| 3 | Keep the Ink contrast / AO / Colour wash sliders public? | **Move them behind a "Look" sub-section** (collapsed), defaults fixed as art direction. |
-| 4 | Is the dark dungeon card an intended second card skin, or should it become a paper card? | **Keep it dark** (it reads as lantern-lit), but pull its colours into CSS variables. |
-| 5 | Reduced motion: follow the system setting only, or add a "Calm mode" toggle too? | **Both** (system default, toggle to override), as in section 8. |
-| 6 | Add a darker `--water-text` token and darker plaque lettering to pass contrast? | **Yes**; the visual change is tiny. |
-| 7 | Use a web font for titles (for example a warmer old-style serif), or stay on the system serif stack? | **Stay on system fonts** (no loading, matches the engraved look on every OS). |
-| 8 | Add a low-power mode for weak devices and phones? | **Yes** (DPR 1, no AO, fewer bubbles), auto-suggested if frames drop under 30 fps for several seconds. |
-| 9 | Should new water colours need approval, or can the customisation work add them freely? | **Free to add within the section 3 rule** (one clear hue, distinct from gold), with a screenshot in the PR. |
-| 10 | Sound (water pour, torch crackle): in scope for art direction? | **Out of scope for now**; if added, off by default and tied to the Calm toggle. |
-| 11 | Should `plaques.js` gold bar (`#e8b64a`) match the water gold (`#e8a33a`)? | **Match to `#e8a33a`**, so the plate and the glass agree. |
+| 4 | The "dark dungeon card" is the black-and-gold caption box that appears at the bottom of the dungeon view ("Daily Dungeon / Sealed until..."), the one HUD element that is not paper-coloured. Keep it dark? | **Keep it dark** (it reads as lantern-lit), and move its colours into CSS variables. Or make it a paper card if you want every panel identical. |
+| 12 | Which extra settings belong in Display besides contrast, wash and AO (outline weight, paper grain, hatch density)? | **Outline weight and hatch density**, both clamped. Add paper grain only if testers ask for it. |
+| 13 | How are purchasable looks unlocked, and are they cosmetic only (no effect on contrast rules)? | **Entitlement in the backend store**, cosmetic only, each must pass the section 9 contrast rules. Ask the backend and progression designs to cover it. |
+| 14 | Should the wheel allow any hue, or block the amber/gold band? | **Block the gold band** (snap to `honey`), so gold keeps meaning "goal reached". |
 
 ---
 
 ### Suggested follow-ups (not done here; design-only task)
-- Implement the accessibility gaps in section 9 (focus-visible, reduced motion, `--water-text`) as a small PR owned by Rendering & water.
+- Implement the accessibility gaps in section 9 (focus-visible, reduced motion, `--water-text`) and the Settings reorganisation (section 7) as a PR owned by Rendering & water.
+- Rework plaque lettering (Bar workstream, section 9).
