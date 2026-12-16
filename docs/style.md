@@ -406,8 +406,6 @@ Run the site (`python tools/serve.py 8180`, `?debug`) and tick each:
 
 No open questions remain. New ones go here with a recommended default.
 
----|---|---|
-
 ---
 
 ### Suggested follow-ups (not done here; design-only task)
