@@ -383,5 +383,4 @@ Run the site (`python tools/serve.py 8180`, `?debug`) and tick each:
 ---
 
 ### Suggested follow-ups (not done here; design-only task)
-- Add one line to `CLAUDE.md`: "Look and feel rules: [docs/style.md](docs/style.md). Read before any visual work."
 - Implement the accessibility gaps in section 9 (focus-visible, reduced motion, `--water-text`) as a small PR owned by Rendering & water.
