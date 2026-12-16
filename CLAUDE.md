@@ -53,7 +53,9 @@ A space module exports `createX(ctx, layout)` and returns:
 | Bar / leaderboard | spaces/bar.js, spaces/plaques.js | rarely |
 | Workshop / customisation | spaces/workshop.js, glass.js, trinket models | glass.js, trinkets.js |
 | Dungeon | spaces/dungeon.js (+ new files under js/dungeon/) | no |
-| Rendering & water | core/stylize.js, vessels.js, fx.js, stage.js | owns core |
+| Rendering & water | core/stylize.js, vessels.js, fx.js, fire.js, stage.js | owns core |
+| Environment (the room) | spaces/hall.js, room props and set dressing in every space, per-space lighting, core/textures.js | textures.js only |
 | Backend (Cloudflare) | worker/ (new), core/store.js → CloudStore, roster.js | store/roster only |
 | Progression (levels, skill tree) | js/progression/ (new) | reads store |
 A session that needs a change in a file another workstream owns makes the smallest change it can and says so in its PR.
+Visual work follows `docs/style.md` once it is merged. The Style session writes that guide; builders apply it.
