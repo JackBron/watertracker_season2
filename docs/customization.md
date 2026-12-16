@@ -181,7 +181,7 @@ A look changes drawing, never hue or layout (style.md), so each trinket is autho
 - **Realistic:** `MeshPhysicalMaterial` with clearcoat for glossy plastic, rough for paper and cork, `flatShading` for gems and dice. **Hatch:** colour comes from the same render, outlines come from normals and depth, hatching appears in the darkest tones only. So give models two-tone value contrast and chunky forms; avoid mid-grey transparent shapes (they turn to mush in the mask).
 - **Translucent items** (ice cube, ruby, potion, koi): draw with solid colour plus a bright edge, not true transmission, so both looks read them. Hatch shows a ruby as a faceted outline with two hatch lines; Realistic adds clearcoat glints.
 - **No lettering on trinkets.** (If ever: `CLEAN_LAYER`, per style.md.)
-- **Budget per trinket:** at most 4 draw calls (merge geometry by material), at most 2,000 triangles, shared geometry and materials cached per kind (today every `Floater` rebuilds its geometry), no lights, `castShadow` only when the glass is in focus. Estimated worst case today: 15 players x 3 x about 8 meshes, drawn in about 4 passes (normals, mask cut, colour, shadow), is roughly 1,400 draw calls of the 1,527 style.md measured at the bar. The budget brings that to about 700.
+- **Budget per trinket:** at most 4 draw calls (merge geometry by material), at most 2,000 triangles, shared geometry and materials cached per kind (today every `Floater` rebuilds its geometry), no lights, `castShadow` only when the glass is in focus. Estimated worst case today: 15 players x 3 x about 8 meshes, drawn in about 4 passes (normals, mask cut, colour, shadow), is roughly 1,400 draw calls of the 1,527 style.md measured at the bar. The budget roughly halves that.
 
 ---
 
@@ -195,7 +195,7 @@ Examples (14 to start; free text is deliberately excluded, see open question 13)
 
 ### 4.2 Rings (stem and foot rings)
 
-A ring wraps the glass's ring anchor: the **stem** on a goblet (the wine-charm look), a **foot band** on pint, tumbler and mason (dry zone, so it can never cross the water, 2.4). One ring per glass. The ring is scaled to the anchor's radius, so one catalogue entry fits every style. Poke spins it around the stem. Examples (12): plain brass, coloured silicone (6 palette colours, the cheap tier), twisted wire, beaded, rope wrap (Harbour), ivy (Pond), chain, jewelled (Delver), bone, glass bead, copper, enamel.
+A ring wraps the glass's ring anchor: the **stem** on a goblet (the wine-charm look), a **foot band** on pint, tumbler and mason (a dry zone, so it can never cross the water; see 2.4). One ring per glass. The ring is scaled to the anchor's radius, so one catalogue entry fits every style. Poke spins it around the stem. Examples (12): plain brass, coloured silicone (6 palette colours, the cheap tier), twisted wire, beaded, rope wrap (Harbour), ivy (Pond), chain, jewelled (Delver), bone, glass bead, copper, enamel.
 
 ### 4.3 Coasters (bases)
 
@@ -362,7 +362,7 @@ World units: 1 = 10 cm. Slot width 2.2, glass outer diameter up to about 1.55, s
 
 - Every glass style keeps its four graduation rings (25/50/75/100%). No cosmetic covers them.
 - **Style rule:** the usable fill range (empty line to full line) must be at least **1.2 units**. Measured: pint 0.17 to 2.29 (2.12), tumbler 0.34 to 2.14 (1.80), mason 0.16 to 2.22 (2.06), goblet 1.0 to 2.31 (1.31). Goblet is the outlier: at 25% its surface is at y = 1.65, higher than a pint at 50% (1.33), so across styles heights are not comparable. It passes the rule, and the plaque groove carries the exact %. New styles (beaker, stein) must meet the rule; a beaker is the most readable by design.
-- Trinkets float on the surface, so they sit at the fill line, but their width (at most 0.44 each, three at most 1.3 of 1.4) never reaches more than about a third of the visible surface, and sinkers sit at the floor, away from it.
+- Trinkets float on the surface, so they sit at the fill line itself. The line stays readable because the water edge shows on both sides of them. Three trinkets at the 0.44 maximum width would cover about 1.3 of the 1.4-unit surface, so a glass with three large trinkets is the case to check in the squint test. Sinkers rest on the floor, away from the line.
 
 ### 7.4 Per-slot visibility
 
