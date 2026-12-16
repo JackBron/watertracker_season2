@@ -124,6 +124,7 @@ export class Stream {
     streamMat ||= makeWaterMaterial({ thickness: 0.15, attenuationDistance: 0.6 });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), streamMat);
     this.mesh.renderOrder = 1; this.mesh.visible = false;
+    this.mesh.userData.maskColor = vessel.water.mesh.userData.maskColor; // Hatch paints the stream like its glass
     scene.add(this.mesh);
   }
   set layers(l) { this.mesh.layers.enable(l); }

@@ -5,6 +5,8 @@ import * as THREE from 'three';
 export const MODES = { realistic: 0, hatch: 1 };
 export const WATER_LAYER = 2;    // water meshes: drawn white into the water mask
 export const OCCLUDER_LAYER = 3; // things floating in water (trinkets): cut out of the mask where above the surface
+export const CLEAN_LAYER = 4;
+const DEFAULT_WASH = new THREE.Color(0x9fd0ea);    // signs and other lettering: the Hatch look leaves them unhatched so they stay legible
 
 const ndVert = /* glsl */`
 #include <common>
@@ -36,8 +38,6 @@ uniform float dpr, mode, time, wash, exposure, split, contrast, far, aoStrength,
 uniform mat4 invProj;
 uniform vec3 paper, ink;
 varying vec2 vUv;
-const vec3 WATER_INK = vec3(0.07, 0.29, 0.46);
-const vec3 WATER_WASH = vec3(0.6, 0.8, 0.93);
 
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -116,13 +116,6 @@ vec3 paperAt(vec2 p) {
   return paper * (0.93 + 0.07 * grain);
 }
 
-vec3 washTint(vec3 col, float L, vec3 base) {
-  vec3 chroma = col - L;
-  float sat = clamp(length(chroma) * 3.0, 0.0, 1.0);
-  vec3 tint = clamp(col / max(L, 0.06), 0.0, 1.6);
-  return base * mix(vec3(1.0), tint, sat * wash);
-}
-
 vec3 realistic(vec2 uv) {
   vec3 c = grade(uv) * (1.0 - ambientOcclusion(uv) * aoStrength);
   vec2 q = uv - 0.5;
@@ -131,41 +124,60 @@ vec3 realistic(vec2 uv) {
   return c;
 }
 
+// Ink and watercolour. The paper is washed with the image's own colour and value (lifted toward the
+// paper), so lettering, wood grain and labels stay readable. Hatching only describes shadow, and outlines
+// carry the form. Signs and other text are on the "clean" layer and never get hatched over.
 vec3 hatchLook(vec2 uv) {
   float ao = ambientOcclusion(uv);
-  vec3 col = grade(uv) * (1.0 - ao * aoStrength * 1.2);
+  vec3 raw = grade(uv);
+  vec3 col = raw * (1.0 - ao * aoStrength * 1.2);
   float L = luma(col);
-  float glint = smoothstep(0.86, 0.97, luma(grade(uv)));    // specular highlights stay bare white paper
+  float glint = smoothstep(0.86, 0.97, luma(raw));             // specular highlights stay bare paper
   vec2 p = gl_FragCoord.xy / dpr;
-  p += (vec2(noise(p * 0.03), noise(p * 0.03 + 17.0)) - 0.5) * 6.0; // hand wobble
+  p += (vec2(noise(p * 0.03), noise(p * 0.03 + 17.0)) - 0.5) * 5.0; // hand wobble
+
+  // mask: rgb = this water's wash colour (a = 1), clean things a = 0.5, everything else a = 0
+  vec4 mk = texture2D(tMask, uv);
+  // water alpha runs 0.75 (bottom) -> 1.0 (surface), so it also tells us how deep this pixel is
+  float wm = smoothstep(0.64, 0.74, mk.a);
+  float clean = smoothstep(0.3, 0.42, mk.a) * (1.0 - smoothstep(0.55, 0.62, mk.a));
+  float depthT = clamp((mk.a - 0.75) / 0.25, 0.0, 1.0);            // 0 at the bottom, 1 at the surface
+  vec3 wash1 = clamp(mk.rgb / max(smoothstep(0.0, 0.75, mk.a), 0.001), 0.0, 1.0);
+  // deeper water: the wash squared (richer, darker); near the surface: the wash, slightly lifted
+  vec3 waterWash = toSRGB(mix(wash1 * wash1 * 0.92, min(wash1 * 1.05, vec3(1.0)), smoothstep(0.0, 1.0, depthT)));
+  vec3 waterInk = mix(ink, toSRGB(wash1) * 0.42, 0.75);
+
+  // hatching only in the darker half of the tones
   float tone = clamp((0.5 - L) * contrast + 0.5, 0.0, 1.0);
-  float Lc = 1.0 - tone;
   float inkAmt = 0.0;
-  inkAmt = max(inkAmt, hatchLine(p, 0.785, 6.0, clamp((tone - 0.16) * 1.5, 0.0, 0.55)));
-  inkAmt = max(inkAmt, hatchLine(p, -0.785, 6.0, clamp((tone - 0.4) * 1.6, 0.0, 0.5)));
-  inkAmt = max(inkAmt, hatchLine(p, 0.0, 5.0, clamp((tone - 0.6) * 2.0, 0.0, 0.5)));
-  inkAmt = max(inkAmt, hatchLine(p, 1.571, 4.5, clamp((tone - 0.78) * 2.5, 0.0, 0.55)));
-  inkAmt *= 0.78 + 0.22 * noise(p * 0.9);
-  float wm = texture2D(tMask, uv).r;
-  // water: gently moving horizontal strokes in blue ink; lighter on the top surface
+  inkAmt = max(inkAmt, hatchLine(p, 0.785, 6.5, clamp((tone - 0.46) * 1.4, 0.0, 0.48)));
+  inkAmt = max(inkAmt, hatchLine(p, -0.785, 6.5, clamp((tone - 0.62) * 1.6, 0.0, 0.45)));
+  inkAmt = max(inkAmt, hatchLine(p, 0.0, 5.0, clamp((tone - 0.78) * 2.0, 0.0, 0.45)));
+  inkAmt = max(inkAmt, hatchLine(p, 1.571, 4.5, clamp((tone - 0.9) * 3.0, 0.0, 0.5)));
+  inkAmt *= (0.78 + 0.22 * noise(p * 0.9)) * (1.0 - glint) * (1.0 - clean);
+
+  // water: slow horizontal strokes in the water's own ink, lighter across the top surface
   vec2 pw = p + vec2(0.0, sin(p.x * 0.045 + time * 1.3) * 2.2 + sin(p.x * 0.13 - time * 0.7) * 0.8);
   float up = texture2D(tND, uv).g * 2.0 - 1.0;
   float surface = wm * smoothstep(0.45, 0.8, up);
-  float waterLines = hatchLine(pw, 1.5708, 7.0, 0.12 + tone * 0.22) * (1.0 - surface * 0.65);
-  inkAmt = max(inkAmt * (1.0 - wm * 0.5), waterLines * wm * 0.7);
-  // depth-weighted ink: nearer things get a heavier contour, far things a finer one
+  float waterLines = hatchLine(pw, 1.5708, 7.5, 0.08 + (1.0 - depthT) * 0.24 + tone * 0.12) * (1.0 - surface * 0.7); // heavier toward the bottom
+  inkAmt = max(inkAmt * (1.0 - wm * 0.6), waterLines * wm * 0.6);
+
+  // depth-weighted contours: heavier when near
   float d = texture2D(tND, uv).a * far;
   float near = 1.0 - smoothstep(10.0, 40.0, d);
   float outline = smoothstep(0.3, 0.75, max(edges(uv, 1.0), edges(uv, mix(1.0, 2.2, near) * dpr) * near)) * mix(0.75, 1.0, near);
-  inkAmt *= 1.0 - glint;
-  inkAmt = max(inkAmt, outline);
-  vec3 base = paperAt(p);
-  base = washTint(col, L, base);
-  base *= mix(1.0, 0.78 + 0.22 * Lc, 0.65);   // tonal wash under the lines
-  base = mix(base, base * WATER_WASH, wm * (0.3 + 0.7 * wash) * (1.0 - surface * 0.45));
-  base = mix(base, vec3(1.0), glint * 0.9);
-  vec3 inkC = mix(ink, WATER_INK, wm * (1.0 - outline * 0.6));
-  return mix(base, inkC, clamp(inkAmt, 0.0, 1.0) * 0.92);
+
+  // watercolour fill
+  vec3 paperC = paperAt(p);
+  vec3 lifted = mix(col, vec3(1.0), 0.16) / 0.94;
+  vec3 fill = paperC * mix(vec3(1.0), lifted, mix(wash, 1.0, clean));
+  vec3 waterFill = paperC * waterWash * mix(0.9, 1.04, L);
+  fill = mix(fill, waterFill, wm * (0.45 + 0.5 * wash) * (1.0 - surface * 0.35));
+  fill = mix(fill, vec3(1.0), glint * 0.9);
+
+  vec3 inkC = mix(ink, waterInk, wm * (1.0 - outline * 0.6));
+  return mix(fill, inkC, clamp(max(inkAmt * 0.85, outline), 0.0, 1.0) * 0.92);
 }
 
 void main() {
@@ -184,8 +196,12 @@ export class Stylizer {
     this.ndRT = new THREE.WebGLRenderTarget(1, 1, opts);
     this.ndMat = new THREE.ShaderMaterial({ vertexShader: ndVert, fragmentShader: ndFrag, uniforms: { far: { value: camera.far } }, side: THREE.DoubleSide });
     this.maskRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
-    this.maskWhite = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    this.maskBlack = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    // mask materials write alpha directly (no blending): 1 = water, 0.5 = clean, 0 = cut out
+    const raw = (opacity) => new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity, blending: THREE.NoBlending, side: THREE.DoubleSide });
+    this.maskClean = raw(0.5); this.maskCut = raw(0);
+    this.maskVert = 'varying float vY; void main() { vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    this.maskFrag = `uniform vec3 color; uniform float top, bottom; varying float vY;
+      void main() { float t = clamp((vY - bottom) / max(top - bottom, 0.05), 0.0, 1.0); gl_FragColor = vec4(color, 0.75 + 0.25 * t); }`;
     this.uniforms = {
       tColor: { value: this.colorRT.texture }, tND: { value: this.ndRT.texture }, tMask: { value: this.maskRT.texture },
       res: { value: new THREE.Vector2(1, 1) }, dpr: { value: 1 }, mode: { value: 1 }, time: { value: 0 },
@@ -225,13 +241,29 @@ export class Stylizer {
     renderer.setClearColor(0x8080ff, 1); renderer.clear();
     renderer.render(scene, camera);
     if (uniforms.mode.value > 0.5) {
-      // water mask: water white, then floating objects black where they are in front of the water
+      // mask: clean lettering first, then each water body in its own wash colour, then floating things cut out
       renderer.setRenderTarget(this.maskRT);
-      renderer.setClearColor(0x000000, 1); renderer.clear();
-      camera.layers.set(WATER_LAYER); scene.overrideMaterial = this.maskWhite;
+      renderer.setClearColor(0x000000, 0); renderer.clear();
+      camera.layers.set(CLEAN_LAYER); scene.overrideMaterial = this.maskClean;
       renderer.render(scene, camera);
       const ac = renderer.autoClear; renderer.autoClear = false;
-      camera.layers.set(OCCLUDER_LAYER); scene.overrideMaterial = this.maskBlack;
+      scene.overrideMaterial = null; camera.layers.set(WATER_LAYER);
+      const swapped = [];
+      scene.traverseVisible((o) => {
+        if (!o.isMesh || !o.layers.isEnabled(WATER_LAYER)) return;
+        // each water body gets its own mask material: wash colour in rgb, depth (bottom -> surface) in alpha
+        const mm = (o.userData.maskMat ||= new THREE.ShaderMaterial({
+          vertexShader: this.maskVert, fragmentShader: this.maskFrag, side: THREE.DoubleSide,
+          uniforms: { color: { value: new THREE.Color() }, top: { value: 1 }, bottom: { value: 0 } },
+        }));
+        mm.uniforms.color.value.copy(o.userData.maskColor ?? DEFAULT_WASH);
+        const v = o.userData.vessel;
+        mm.uniforms.top.value = v ? v.level : -999; mm.uniforms.bottom.value = v ? v.base : -1e3; // streams read as surface water
+        swapped.push([o, o.material]); o.material = mm;
+      });
+      renderer.render(scene, camera);
+      swapped.forEach(([o, m]) => (o.material = m));
+      camera.layers.set(OCCLUDER_LAYER); scene.overrideMaterial = this.maskCut;
       renderer.render(scene, camera);
       renderer.autoClear = ac;
       camera.layers.mask = layers;

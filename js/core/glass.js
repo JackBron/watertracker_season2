@@ -1,11 +1,11 @@
-// Builds a player's glass from their customisation ({ style, tint, trinkets }) and keeps it in sync.
+// Builds a player's glass from their customisation ({ style, water, trinkets }) and keeps it in sync.
 import * as THREE from 'three';
 import { Vessel } from './vessels.js';
 import { Floater } from './trinkets.js';
 import { WATER_LAYER } from './stylize.js';
 import { castGlassShadows } from './stage.js';
 
-export const DEFAULT_GLASS = { style: 'pint', tint: 'clear', trinkets: ['duck'] };
+export const DEFAULT_GLASS = { style: 'pint', water: 'spring', trinkets: ['duck'] };
 export const MAX_TRINKETS = 3;
 
 const gradMat = new THREE.MeshBasicMaterial({ color: 0xf6f3ea, transparent: true, opacity: 0.3, depthWrite: false });
@@ -21,7 +21,7 @@ function addGraduations(v) {
 
 export function buildGlass(glass, lightDir) {
   const v = new Vessel(glass.style, { lightDir });
-  v.setTint(glass.tint);
+  v.setWater(glass.water);
   castGlassShadows(v);
   v.water.mesh.layers.enable(WATER_LAYER);
   v.water.mesh.userData.vessel = v;
@@ -55,7 +55,7 @@ export function restyle(v, glass, lightDir, scene) {
     n.seat = v.seat;
     return n;
   }
-  v.setTint(glass.tint);
+  v.setWater(glass.water);
   syncTrinkets(v, glass.trinkets);
   return v;
 }

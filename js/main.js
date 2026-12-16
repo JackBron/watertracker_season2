@@ -8,7 +8,7 @@ import { LocalStore } from './core/store.js';
 import { makeRoster, simulateTeammates } from './core/roster.js';
 import { DEFAULT_GLASS } from './core/glass.js';
 import { TRINKETS } from './core/trinkets.js';
-import { VESSEL_TYPES, GLASS_TINTS } from './core/vessels.js';
+import { VESSEL_TYPES, WATER_COLORS } from './core/vessels.js';
 import { createBar } from './spaces/bar.js';
 import { createHall } from './spaces/hall.js';
 import { createWorkshop } from './spaces/workshop.js';
@@ -18,7 +18,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString();
 const DRINKS = { rocks: { label: 'Sip', ml: 150, key: '1' }, tumbler: { label: 'Glass', ml: 250, key: '2' }, bottle: { label: 'Bottle', ml: 500, key: '3' } };
-const SPACE_NAMES = { workshop: 'Workshop', bar: 'Bar', dungeon: 'Dungeon' };
+const SPACE_NAMES = { workshop: 'Workshop', bar: 'Bar', dungeon: 'Daily Dungeon' };
 
 // ---------------------------------------------------------------- state
 const params = new URLSearchParams(location.search);
@@ -31,7 +31,7 @@ const store = new LocalStore();
 function loadGlass() {
   try {
     const g = JSON.parse(localStorage.getItem('wellspring.glass'));
-    if (g && VESSEL_TYPES[g.style] && GLASS_TINTS[g.tint] && Array.isArray(g.trinkets)) return { ...g, trinkets: g.trinkets.filter((k) => TRINKETS[k]) };
+    if (g && VESSEL_TYPES[g.style] && Array.isArray(g.trinkets)) return { style: g.style, water: WATER_COLORS[g.water] ? g.water : 'spring', trinkets: g.trinkets.filter((k) => TRINKETS[k]) };
   } catch { /* fall through to defaults */ }
   const old = localStorage.getItem('wellspring.trinket'); // earlier builds stored a single trinket
   return { ...DEFAULT_GLASS, trinkets: [TRINKETS[old] ? old : 'duck'] };
@@ -68,6 +68,8 @@ const director = (ctx.director = new Director(stage.camera));
 [workshop, bar, dungeon].forEach((s) => director.add(s));
 
 const sim = simulateTeammates(players, (p, kind, ml) => bar.drink(p, kind, ml));
+// ?debug exposes the scene for poking at from the browser console (e.g. overriding a space's pose())
+if (params.has('debug')) window.wellspring = { THREE, stage, director, ctx, bar, workshop, dungeon };
 function drinkMine(kind) {
   const { ml } = DRINKS[kind];
   const e = store.add(ml, kind);
@@ -96,6 +98,7 @@ function refreshUI() {
   }
   if (items.length > 5) log.insertAdjacentHTML('beforeend', `<li class="empty">+ ${items.length - 5} earlier</li>`);
   $('#count').textContent = `${items.length} drink${items.length === 1 ? '' : 's'}`;
+  if (director) placeNav();
 }
 $('#date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 $('#goalInput').addEventListener('change', (e) => { store.setGoal(+e.target.value || 2500); refreshUI(); });
@@ -107,7 +110,14 @@ for (const [kind, d] of Object.entries(DRINKS)) {
 }
 
 // navigation between spaces
+// both side tabs share one height: mid-screen, or just below the Today card if that reaches lower
+function placeNav() {
+  const card = $('.today').getBoundingClientRect();
+  const top = director.current === 'bar' && innerWidth > 760 ? Math.max(innerHeight / 2, card.bottom + 44) : innerHeight / 2;
+  document.body.style.setProperty('--nav-top', `${Math.round(top)}px`);
+}
 function updateNav() {
+  placeNav();
   for (const [el, dir] of [[$('#navLeft'), -1], [$('#navRight'), 1]]) {
     const to = director.neighbour(dir);
     el.hidden = !to;
@@ -225,7 +235,7 @@ function fit() {
   ctx.fit.fracW = (w - 2 * side) / w;
   ctx.fit.fracH = (h - (wide ? 2 * 80 : $('.today').offsetHeight + 120)) / h;
 }
-addEventListener('resize', fit);
+addEventListener('resize', () => { fit(); placeNav(); });
 fit();
 
 // ---------------------------------------------------------------- loop
@@ -242,7 +252,7 @@ function frame() {
   ctx.fx.drops.update(dt);
   director.update(dt);
   // fake contact decals stay out of the outline pass (glasses can be rebuilt, so refresh the list)
-  stylizer.hideInNormals = [...bar.vessels(), ...workshop.vessels()].map((v) => v.decals).concat(ctx.fx.drops.mesh);
+  stylizer.hideInNormals = [...bar.vessels(), ...workshop.vessels()].map((v) => v.decals).concat(ctx.fx.drops.mesh, dungeon.noOutline);
 
   const mine = bar.you.displayMl, goal = store.goal;
   $('#total').textContent = fmt(mine);

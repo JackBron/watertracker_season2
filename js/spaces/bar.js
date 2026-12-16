@@ -1,11 +1,11 @@
 // The bar: everyone's glass on a back-bar shelf (1-3 shelves by player count), ranked by % of goal.
-// Logging a drink slides that glass's tray off the shelf and water falls into it from above.
+// Logging a drink lifts that glass off the shelf and forward, and water falls into it from above.
 import * as THREE from 'three';
 import { buildGlass, restyle } from '../core/glass.js';
 import { separateFloaters } from '../core/trinkets.js';
 import { Stream } from '../core/fx.js';
-import { WATER_LAYER } from '../core/stylize.js';
-import { canvasTex, woodTexture, boardsTexture } from '../core/textures.js';
+import { WATER_LAYER, CLEAN_LAYER } from '../core/stylize.js';
+import { canvasTex, woodTexture } from '../core/textures.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -17,7 +17,7 @@ export function createBar(ctx) {
   const n = ctx.players.length;
   const SHELVES = n <= 5 ? 1 : n <= 10 ? 2 : 3;
   const PER = Math.ceil(n / SHELVES);
-  const SLOT = 2.2, GAP_Y = 3.5, JAR_Z = -0.05, TRAY_T = 0.07, WALL_Z = -1.4;
+  const SLOT = 2.2, GAP_Y = 3.5, JAR_Z = -0.05, WALL_Z = -1.4;
   const shelfW = PER * SLOT + 0.9;
   const shelfY = (s) => (SHELVES - 1 - s) * GAP_Y;
   const shelfFront = (s) => (s === SHELVES - 1 ? 0.9 : 0.6);
@@ -31,7 +31,7 @@ export function createBar(ctx) {
 
   function slotPos(i) {
     const s = Math.floor(i / PER), c = i % PER, k = Math.min(PER, n - s * PER);
-    const p = new THREE.Vector3((c - (k - 1) / 2) * SLOT, shelfY(s) + TRAY_T, JAR_Z);
+    const p = new THREE.Vector3((c - (k - 1) / 2) * SLOT, shelfY(s), JAR_Z);
     p.shelf = s;
     return p;
   }
@@ -57,8 +57,6 @@ export function createBar(ctx) {
   const shelfWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.5 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xc9a253, metalness: 1, roughness: 0.28 });
   {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2, 60), new THREE.MeshStandardMaterial({ map: boardsTexture([halfW / 2, 15]), roughness: 0.9 }));
-    wall.position.set(0, floorY + 30, WALL_Z); wall.receiveShadow = true; root.add(wall);
 
     for (let s = 0; s < SHELVES; s++) {
       const y = shelfY(s), bottom = s === SHELVES - 1, th = bottom ? 0.5 : 0.17, depth = shelfFront(s) - WALL_Z;
@@ -79,7 +77,7 @@ export function createBar(ctx) {
       for (const x of [90, w - 90]) { g.beginPath(); g.arc(x, h / 2, 9, 0, Math.PI * 2); g.fill(); }
     });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45, metalness: 0.25 }));
-    sign.position.set(0, topY + 0.42, -0.09); sign.receiveShadow = true; root.add(sign);
+    sign.position.set(0, topY + 0.42, -0.09); sign.receiveShadow = true; sign.layers.enable(CLEAN_LAYER); root.add(sign);
 
     // warm strips under the cornice and under every shelf with another below it
     for (let s = 0; s < SHELVES; s++) {
@@ -106,20 +104,11 @@ export function createBar(ctx) {
   const seats = ctx.players.map((player) => {
     const jar = buildGlass(player.glass, lightDir);
     root.add(jar.group); scene.add(jar.decals);
-    const tray = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.BoxGeometry(SLOT - 0.3, TRAY_T, 1.85), shelfWood); board.position.set(0, -TRAY_T / 2, 0.1);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(SLOT - 0.3, 0.11, 0.035), brass); lip.position.set(0, -TRAY_T / 2 + 0.02, 1.04);
-    tray.add(board, lip); tray.traverse((o) => { o.castShadow = o.receiveShadow = true; });
-    root.add(tray);
-    const runners = [-0.72, 0.72].map((x) => {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 1), brass);
-      r.userData.x = x; r.castShadow = true; r.visible = false; root.add(r); return r;
-    });
     const el = document.createElement('div');
     el.className = 'plaque' + (player.isYou ? ' you' : '');
     el.innerHTML = '<em></em><b></b><span class="n"></span><i><u></u></i>';
     $('#labels').appendChild(el);
-    const seat = { player, jar, tray, runners, displayMl: 0, queue: [], home: new THREE.Vector3(), shelf: 0, move: null, rank: 0,
+    const seat = { player, jar, displayMl: 0, queue: [], home: new THREE.Vector3(), shelf: 0, move: null, rank: 0,
       label: { el, rank: el.querySelector('em'), name: el.querySelector('b'), n: el.querySelector('.n'), bar: el.querySelector('u') } };
     seat.label.name.textContent = player.name;
     jar.seat = seat;
@@ -143,13 +132,14 @@ export function createBar(ctx) {
   for (const s of seats) { s.jar.group.position.copy(s.home); s.jar.groundY = s.home.y; }
 
   // ---------------------------------------------------------------- filling
-  const PULL = 0.6, HOLD = 0.35, RETURN = 0.65, PULL_OUT = new THREE.Vector3(0, 0, 2.0);
+  // the glass lifts clear of the shelf, then comes forward past the shelf edge (and the glasses above)
+  const PULL = 0.7, HOLD = 0.35, RETURN = 0.7, LIFT = 0.45, FORWARD = 2.1;
   class Fill {
     constructor(seat, kind, ml, entryId) { Object.assign(this, { seat, kind, ml, entryId, t: 0, delivered: 0, started: false }); }
     begin() {
       this.started = true;
       this.from = this.seat.jar.group.position.clone();
-      this.out = this.seat.home.clone().add(PULL_OUT);
+      this.out = this.seat.home.clone().add(new THREE.Vector3(0, LIFT, FORWARD));
       this.stream = new Stream({ scene, vessel: this.seat.jar, col: this.out.clone().add(new THREE.Vector3(0.13, 0, 0.04)), srcY: topY + 9, ml: this.ml, delay: PULL * 0.45, drops: ctx.fx.drops, bubbles: ctx.fx.bubbles });
       this.stream.layers = WATER_LAYER;
       view.pourStarted(this.seat);
@@ -159,11 +149,15 @@ export function createBar(ctx) {
       this.t += dt * (this.seat.queue.length > 2 ? 1.6 : 1);
       const t = this.t;
       let pos, done = false;
-      if (t < PULL) pos = this.from.clone().lerp(this.out, ease(t / PULL));
-      else if (this.tLanded === undefined || t < this.tLanded + HOLD) pos = this.out.clone();
-      else {
-        const k = ease(clamp((t - this.tLanded - HOLD) / RETURN, 0, 1));
-        pos = this.out.clone().lerp(this.seat.home, k);
+      const lift = (k) => ease(clamp(k / 0.4, 0, 1)), forward = (k) => ease(clamp((k - 0.2) / 0.8, 0, 1));
+      if (t < PULL) { // up first, then out
+        const k = t / PULL;
+        pos = new THREE.Vector3(this.out.x, this.from.y + (this.out.y - this.from.y) * lift(k), this.from.z + (this.out.z - this.from.z) * forward(k));
+      } else if (this.tLanded === undefined || t < this.tLanded + HOLD) pos = this.out.clone();
+      else { // back first, then set down
+        const k = clamp((t - this.tLanded - HOLD) / RETURN, 0, 1);
+        const home = this.seat.home;
+        pos = new THREE.Vector3(home.x, home.y + (this.out.y - home.y) * lift(1 - k), home.z + (this.out.z - home.z) * forward(1 - k));
         if (k >= 1) done = true;
       }
       jar.group.position.copy(pos);
@@ -242,38 +236,32 @@ export function createBar(ctx) {
         if (s.move.t >= 1) s.move = null;
       } else jar.group.position.copy(s.home);
       jar.groundY = s.home.y;
-      s.tray.position.copy(jar.group.position);
-
-      // drawer runners bridge the shelf edge and a pulled-out tray
-      const jp = jar.group.position, atSlot = Math.abs(jp.x - s.home.x) < 0.01 && Math.abs(jp.y - s.home.y) < 0.01;
-      const z0 = shelfFront(s.shelf) - 0.25, z1 = jp.z - 0.525, len = z1 - z0;
-      for (const r of s.runners) {
-        r.visible = atSlot && len > 0.05;
-        if (r.visible) { r.scale.z = len; r.position.set(jp.x + r.userData.x, jp.y - TRAY_T - 0.017, (z0 + z1) / 2); }
-      }
-
       const target = s.player.total - s.queue.reduce((a, q) => a + q.ml * (1 - q.delivered), 0);
       s.displayMl += (target - s.displayMl) * (1 - Math.exp(-dt * (s.queue.length ? 10 : 2.2)));
       if (Math.abs(target - s.displayMl) < 0.5) s.displayMl = target;
       jar.level = jar.levelForFraction(s.displayMl / s.player.goal);
+      jar.goldTarget = s.displayMl >= s.player.goal ? 1 : 0;
       jar.update(dt, time);
       for (const fl of jar.floaters) fl.update(dt, time);
       separateFloaters(jar.floaters);
     }
 
-    // plaques sit on each tray's front edge
+    // plaques sit on the shelf edge under each glass
     const active = ctx.director?.current === 'bar';
     const focus = view.focused;
-    // plaques scale with how wide a shelf slot is on screen so neighbours never overlap
+    // each plaque is exactly one shelf slot wide (less a gap) so neighbours can never overlap;
+    // the text scales with it
     const a = new THREE.Vector3(0, shelfY(0), JAR_Z).project(camera), b = new THREE.Vector3(SLOT, shelfY(0), JAR_Z).project(camera);
     const slotPx = Math.abs(b.x - a.x) * 0.5 * innerWidth;
-    $('#labels').style.setProperty('--plaque', clamp(slotPx / 112, 0.5, 1.15).toFixed(3));
+    // capped, so zooming in on one glass doesn't stretch its plaque across the screen
+    $('#labels').style.setProperty('--slotw', `${clamp(slotPx - 10, 40, 170).toFixed(1)}px`);
+    $('#labels').style.setProperty('--plaque', clamp(slotPx / 140, 0.55, 1.1).toFixed(3));
     for (const s of seats) {
       const p = s.jar.group.position, L = s.label;
-      _v.set(p.x, p.y - TRAY_T - 0.03, p.z + 1.07).project(camera);
+      _v.set(p.x, (s.move ? p.y : s.home.y) - 0.04, shelfFront(s.shelf) + 0.03).project(camera);
       if (!active || _v.z > 1) { L.el.style.opacity = 0; continue; }
-      L.el.style.transform = `translate(${(_v.x * 0.5 + 0.5) * innerWidth}px, ${(-_v.y * 0.5 + 0.5) * innerHeight}px) translateX(-50%) scale(var(--plaque, 1))`;
-      L.el.style.opacity = focus && focus !== s ? 0.3 : 1;
+      L.el.style.transform = `translate(${(_v.x * 0.5 + 0.5) * innerWidth}px, ${(-_v.y * 0.5 + 0.5) * innerHeight}px) translateX(-50%)`;
+      L.el.style.opacity = focus && focus !== s ? 0 : 1; // zoomed in: only that glass's plaque, so none overlap it
       L.el.classList.toggle('pouring', !!s.queue[0]?.started);
     }
     if ((labelTick += dt) > 0.12) {
@@ -282,7 +270,8 @@ export function createBar(ctx) {
         const L = s.label, r = s.displayMl / s.player.goal;
         L.rank.textContent = `#${s.rank}`;
         L.el.dataset.medal = ctx.settings.order === 'rank' && s.rank <= 3 ? s.rank : '';
-        L.n.textContent = `${fmt(s.displayMl)} / ${fmt(s.player.goal)} · ${Math.round(r * 100)}%`;
+        L.n.textContent = `${fmt(s.displayMl)} ml · ${Math.round(r * 100)}%`;
+        L.el.title = `${s.player.name}: ${fmt(s.displayMl)} of ${fmt(s.player.goal)} ml`;
         L.bar.style.width = `${clamp(r, 0, 1) * 100}%`;
       }
       if (focus) updateCaption();

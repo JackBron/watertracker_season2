@@ -2,10 +2,10 @@
 // choose its style and colour, set the trinkets floating in it, and review your stats.
 import * as THREE from 'three';
 import { buildGlass, restyle, MAX_TRINKETS } from '../core/glass.js';
-import { VESSEL_TYPES, STYLE_KEYS, GLASS_TINTS } from '../core/vessels.js';
+import { VESSEL_TYPES, STYLE_KEYS, WATER_COLORS } from '../core/vessels.js';
 import { TRINKETS, TRINKET_KEYS, separateFloaters } from '../core/trinkets.js';
 import { Stream } from '../core/fx.js';
-import { WATER_LAYER } from '../core/stylize.js';
+import { WATER_LAYER, CLEAN_LAYER } from '../core/stylize.js';
 import { marbleTexture, canvasTex } from '../core/textures.js';
 import { HUB_Z } from './hall.js';
 
@@ -41,18 +41,18 @@ export function createWorkshop(ctx, { floorY, halfW }) {
         g.fillStyle = '#3a2a10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px Georgia, serif'; g.fillText('YOUR GLASS', w / 2, h / 2 + 3);
       }), metalness: 0.6, roughness: 0.35,
     }));
-    plate.rotation.y = Math.PI / 2; plate.position.set(P.x + 1.16, floorY + 4.6, P.z); root.add(plate);
+    plate.rotation.y = Math.PI / 2; plate.position.set(P.x + 1.16, floorY + 4.6, P.z); plate.layers.enable(CLEAN_LAYER); root.add(plate);
   }
   // arched niche on the wall behind
   {
     const arch = (path, w, h) => { path.moveTo(-w / 2, 0); path.lineTo(w / 2, 0); path.lineTo(w / 2, h - w / 2); path.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); path.lineTo(-w / 2, 0); return path; };
-    const w = 5.5, h = 12;
-    const niche = new THREE.Mesh(new THREE.ShapeGeometry(arch(new THREE.Shape(), w, h), 32), new THREE.MeshStandardMaterial({ color: 0x41574c, roughness: 0.9 }));
-    niche.rotation.y = Math.PI / 2; niche.position.set(-halfW + 0.03, floorY + 2.2, P.z); niche.receiveShadow = true; root.add(niche);
+    const w = 5.5, h = 11, WAINSCOT_TOP = 7.75;
+    const niche = new THREE.Mesh(new THREE.ShapeGeometry(arch(new THREE.Shape(), w, h), 32), new THREE.MeshStandardMaterial({ color: 0xb4a78e, roughness: 0.95 }));
+    niche.rotation.y = Math.PI / 2; niche.position.set(-halfW + 0.15, floorY + WAINSCOT_TOP, P.z); niche.receiveShadow = true; root.add(niche);
     const frame = arch(new THREE.Shape(), w + 0.5, h + 0.25);
     frame.holes.push(arch(new THREE.Path(), w, h));
     const trim = new THREE.Mesh(new THREE.ExtrudeGeometry(frame, { depth: 0.1, bevelEnabled: false, curveSegments: 32 }), brass);
-    trim.rotation.y = Math.PI / 2; trim.position.set(-halfW + 0.01, floorY + 2.2, P.z); trim.castShadow = true; root.add(trim);
+    trim.rotation.y = Math.PI / 2; trim.position.set(-halfW + 0.12, floorY + WAINSCOT_TOP, P.z); trim.castShadow = true; root.add(trim);
   }
   // spotlight from above and in front, plus a dim warm fill so the room is not black
   const spot = new THREE.SpotLight(0xfff0dc, 1100, 0, 0.32, 0.55, 2);
@@ -86,8 +86,8 @@ export function createWorkshop(ctx, { floorY, halfW }) {
   function renderPanel() {
     const g = ctx.you.glass;
     panel.querySelector('.styles').innerHTML = STYLE_KEYS.map((k) => `<button data-style="${k}" class="${g.style === k ? 'on' : ''}">${VESSEL_TYPES[k].label}</button>`).join('');
-    panel.querySelector('.tints').innerHTML = Object.entries(GLASS_TINTS).map(([k, t]) =>
-      `<button data-tint="${k}" class="${g.tint === k ? 'on' : ''}" title="${t.label}" style="--sw:${t.color == null ? 'transparent' : '#' + t.color.toString(16).padStart(6, '0')}"><i></i><span>${t.label}</span></button>`).join('');
+    panel.querySelector('.tints').innerHTML = Object.entries(WATER_COLORS).map(([k, t]) =>
+      `<button data-water="${k}" class="${g.water === k ? 'on' : ''}" title="${t.label}" style="--sw:#${t.color.toString(16).padStart(6, '0')}"><i></i><span>${t.label}</span></button>`).join('');
     const slots = [];
     for (let i = 0; i < MAX_TRINKETS; i++) {
       const k = g.trinkets[i];
@@ -112,7 +112,7 @@ export function createWorkshop(ctx, { floorY, halfW }) {
     const b = e.target.closest('button'); if (!b) return;
     const g = { ...ctx.you.glass, trinkets: ctx.you.glass.trinkets.slice() };
     if (b.dataset.style) g.style = b.dataset.style;
-    if (b.dataset.tint) g.tint = b.dataset.tint;
+    if (b.dataset.water) g.water = b.dataset.water;
     if (b.dataset.add && g.trinkets.length < MAX_TRINKETS) g.trinkets.push(b.dataset.add);
     if (b.dataset.remove !== undefined) g.trinkets.splice(+b.dataset.remove, 1);
     ctx.setGlass(g);
@@ -125,6 +125,7 @@ export function createWorkshop(ctx, { floorY, halfW }) {
     const target = ctx.store.total() - streams.reduce((a, s) => a + s.ml * (1 - s.delivered), 0);
     displayMl += (target - displayMl) * (1 - Math.exp(-dt * (streams.length ? 10 : 2.2)));
     glass.level = glass.levelForFraction(displayMl / ctx.store.goal);
+    glass.goldTarget = displayMl >= ctx.store.goal ? 1 : 0;
     glass.update(dt, time);
     for (const f of glass.floaters) f.update(dt, time);
     separateFloaters(glass.floaters);

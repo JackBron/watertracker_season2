@@ -14,7 +14,7 @@ Then open http://localhost:8174. The script is a no-cache static server, so edit
 One room, three places. You turn between them with `A`/`D` or the edge buttons:
 - **Workshop** (left): your glass on a marble pedestal. Choose its style (pint, tumbler, mason jar, goblet) and colour, put in up to 3 floating trinkets, and see your stats (today, streak, best day, the last 7 days).
 - **Bar** (front): everyone's glass on a back-bar shelf (1–3 shelves by player count), ranked by % of goal. When someone drinks, their tray slides out and water falls in from above.
-- **Dungeon** (right): a placeholder arched door with torches and stairs down. Click it to open.
+- **Daily Dungeon** (right): a placeholder arched door with torches and stairs down. Click it to open.
 
 Water has idle waves, rising bubbles, splashes and a shimmering caustic; glasses cast pale shadows. The look switches between Realistic and Hatch (`H`).
 

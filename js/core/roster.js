@@ -2,7 +2,7 @@
 // of concept (seeded per day so a reload looks the same) until the Cloudflare roster exists.
 import { dayKey } from './store.js';
 import { TRINKET_KEYS } from './trinkets.js';
-import { STYLE_KEYS, GLASS_TINTS } from './vessels.js';
+import { STYLE_KEYS, WATER_COLORS } from './vessels.js';
 
 const NAMES = ['Ash', 'Bram', 'Cleo', 'Dax', 'Eir', 'Fen', 'Gus', 'Hana', 'Iko', 'Juno', 'Kit', 'Lux', 'Mo', 'Nell'];
 const CUPS = [['rocks', 150], ['tumbler', 250], ['bottle', 500]];
@@ -28,7 +28,7 @@ export function makeRoster(count, store, yourGlass) {
       goal, total: Math.round((goal * dayShare * (0.15 + rnd() * 1.1)) / 50) * 50,
       glass: {
         style: STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)],
-        tint: rnd() < 0.45 ? 'clear' : Object.keys(GLASS_TINTS)[1 + Math.floor(rnd() * (Object.keys(GLASS_TINTS).length - 1))],
+        water: rnd() < 0.4 ? 'spring' : Object.keys(WATER_COLORS)[Math.floor(rnd() * Object.keys(WATER_COLORS).length)],
         trinkets: [TRINKET_KEYS[Math.floor(rnd() * TRINKET_KEYS.length)]].concat(rnd() < 0.3 ? [TRINKET_KEYS[Math.floor(rnd() * TRINKET_KEYS.length)]] : []),
       },
     });

@@ -74,3 +74,27 @@ export const marbleTexture = () => canvasTex(512, 512, (g, w, h) => {
     g.stroke();
   }
 });
+
+// Calm painted plaster: soft mottling only, so walls read as one quiet surface in either look.
+export const plasterTexture = (repeat) => canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#e4dccb'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 70;
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    grd.addColorStop(0, `rgba(${rnd() < 0.5 ? '120,100,80' : '255,250,240'},${0.02 + rnd() * 0.03})`);
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}, repeat);
+
+// Oak wainscot: raised panels between stiles and rails.
+export const wainscotTexture = (repeat) => canvasTex(512, 256, (g, w, h) => {
+  drawWood(g, w, h, { light: 40, planks: 2, hue: 26, sat: 24 });
+  const pw = w / 2, m = 22;
+  for (let i = 0; i < 2; i++) {
+    const x = i * pw + m, y = m, ww = pw - m * 2, hh = h - m * 2;
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x, y, ww, 5); g.fillRect(x, y, 5, hh);
+    g.fillStyle = 'rgba(255,230,190,0.18)'; g.fillRect(x, y + hh - 5, ww, 5); g.fillRect(x + ww - 5, y, 5, hh);
+    g.fillStyle = 'rgba(255,230,190,0.06)'; g.fillRect(x + 14, y + 14, ww - 28, hh - 28);
+  }
+}, repeat);

@@ -68,22 +68,22 @@ h3 span:last-child { letter-spacing: .02em; text-transform: none; font-weight: 4
 .cups kbd { grid-row: span 2; font: 700 12px var(--mono); border: 1.5px solid var(--ink); padding: 2px 6px; border-radius: 2px; }
 .cups span { font: 12px var(--mono); color: var(--water); font-weight: 700; }
 
-.sync { position: fixed; left: 18px; bottom: 18px; font: 11px var(--mono); color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+.sync { position: fixed; left: 18px; bottom: 18px; font: 11px var(--mono); color: var(--ink-soft); background: color-mix(in srgb, var(--paper) 85%, transparent); padding: 2px 6px; border-radius: 2px; display: flex; align-items: center; gap: 6px; }
 .sync i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink-soft); }
 
 #labels { position: fixed; inset: 0; pointer-events: none; }
-.plaque { position: absolute; left: 0; top: 0; transform-origin: top center; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: baseline;
-  min-width: 96px; font: 10px/1.25 var(--mono); color: #f4ead2; white-space: nowrap;
-  background: linear-gradient(#b8924a, #8c6a2e); border: 1px solid #5a4218; border-radius: 2px; padding: 3px 7px 4px;
-  box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 1px 2px 0 rgba(0,0,0,.45); transition: opacity .3s; }
-.plaque em { grid-row: span 2; font: 700 15px var(--serif); font-style: normal; color: #fff6dc; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
-.plaque b { font: 600 12px var(--serif); color: #fffaf0; }
-.plaque .n { grid-column: 2; }
-.plaque i { grid-column: 1 / -1; display: block; height: 4px; margin-top: 3px; background: rgba(0,0,0,.35); }
+.plaque { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .5em; align-items: baseline;
+  width: var(--slotw, 120px); font: calc(10px * var(--plaque, 1)) / 1.25 var(--mono); color: #f4ead2; white-space: nowrap; overflow: hidden;
+  background: linear-gradient(#b8924a, #8c6a2e); border: 1px solid #5a4218; border-radius: 2px; padding: .3em .6em .4em;
+  box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 1px 2px 0 rgba(0,0,0,.45); transition: opacity .3s; pointer-events: auto; }
+.plaque em { grid-row: span 2; font: 700 1.3em var(--serif); font-style: normal; color: #fff6dc; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.plaque b { font: 600 1.2em var(--serif); color: #fffaf0; overflow: hidden; text-overflow: ellipsis; }
+.plaque .n { grid-column: 2; overflow: hidden; text-overflow: ellipsis; }
+.plaque i { grid-column: 1 / -1; display: block; height: .4em; margin-top: .3em; background: rgba(0,0,0,.35); }
 .plaque i u { display: block; height: 100%; width: 0; background: #9fe0ff; }
 .plaque.you { background: linear-gradient(#2c3446, #161b26); border-color: #0b0e14; color: #dfe6f3; }
 .plaque.you b, .plaque.you em { color: #fff; }
-.plaque[data-medal="1"] em::after { content: " ★"; color: #ffe27a; }
+.plaque[data-medal="1"] em::after { content: "★"; color: #ffe27a; font-size: .8em; }
 .plaque.pouring { outline: 2px dashed var(--water); outline-offset: 2px; }
 .rank { margin-top: 4px; font: 700 12px var(--mono); }
 .focus { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 14px;
@@ -123,7 +123,7 @@ body:not([data-space=bar]) .bar-only, body:not([data-space=bar]) #labels { opaci
 body:not([data-space=workshop]) .workshop-only { opacity: 0; pointer-events: none; }
 body:not([data-space=dungeon]) .dungeon-only { opacity: 0; pointer-events: none; }
 
-.nav { position: fixed; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
+.nav { position: fixed; top: var(--nav-top, 50%); transform: translateY(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
   font: 600 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); cursor: pointer;
   background: color-mix(in srgb, var(--paper) 88%, transparent); border: 1.5px solid var(--ink); border-radius: 3px;
   padding: 10px 12px; box-shadow: 3px 3px 0 var(--ink); }
@@ -131,7 +131,6 @@ body:not([data-space=dungeon]) .dungeon-only { opacity: 0; pointer-events: none;
 .nav.left { left: 10px; }
 .nav.right { right: 10px; }
 .nav:hover { transform: translateY(-50%) translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-body[data-space=bar] .nav.left { top: auto; bottom: 110px; transform: none; }
 
 #workshopHud { top: 70px; right: 70px; width: 330px; max-height: calc(100vh - 170px); overflow: auto; display: grid; gap: 6px; }
 #workshopHud h2 { margin: 0; font: 600 20px var(--serif); }
@@ -168,6 +167,6 @@ body[data-space=bar] .nav.left { top: auto; bottom: 110px; transform: none; }
 
 @media (max-width: 760px) {
   #workshopHud { top: auto; bottom: 86px; left: 10px; right: 10px; width: auto; max-height: 42vh; }
-  body[data-space=bar] .nav.left { left: 10px; }
   .nav { top: auto; bottom: 150px; transform: none; }
 }
+body:not([data-space=bar]) .plaque { pointer-events: none; }

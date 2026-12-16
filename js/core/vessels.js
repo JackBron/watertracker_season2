@@ -37,14 +37,25 @@ export const VESSEL_TYPES = {
   },
 };
 export const STYLE_KEYS = Object.keys(VESSEL_TYPES);
+const GOLD = {
+  color: new THREE.Color(0xe8a33a),            // absorption: warm, a touch orange so it never reads as yellow-green
+  deep: new THREE.Color(0.72, 0.44, 0.13),      // amber depths
+  shallow: new THREE.Color(1.14, 1.04, 0.86),   // pale, bright gold surface
+  glow: new THREE.Color(0xffb84a), wash: new THREE.Color(0xf0cf7e), caustic: new THREE.Color(0xffd27a),
+};
+const WHITE = new THREE.Color(1, 1, 1);
 
-export const GLASS_TINTS = {
-  clear: { label: 'Clear', color: null },
-  sea: { label: 'Sea glass', color: 0x9ed9c2 },
-  cobalt: { label: 'Cobalt', color: 0x3a63d8 },
-  amber: { label: 'Amber', color: 0xd9962f },
-  rose: { label: 'Rose', color: 0xe58aa6 },
-  smoke: { label: 'Smoke', color: 0x6c6f78 },
+// Water colours a player can pick. `color` tints the water itself (how light is absorbed through it);
+// `wash` is the paler tone the Hatch look paints the water with.
+export const WATER_COLORS = {
+  spring: { label: 'Spring', color: 0x3d9fd0, wash: 0x9fd0ea },
+  glacier: { label: 'Glacier', color: 0x8fd8ea, wash: 0xc9ecf5 },
+  lagoon: { label: 'Lagoon', color: 0x14a89a, wash: 0x8fd8cc },
+  mint: { label: 'Mint', color: 0x58cc8a, wash: 0xb2e6c4 },
+  rose: { label: 'Rose', color: 0xe0709c, wash: 0xf2bdd0 },
+  lavender: { label: 'Lavender', color: 0x9278dc, wash: 0xcdc0f0 },
+  honey: { label: 'Honey', color: 0xe0a030, wash: 0xf2d498 },
+  ink: { label: 'Ink', color: 0x2445a8, wash: 0x8a9ed8 },
 };
 
 // ---------------------------------------------------------------- ripple heightfield
@@ -122,27 +133,39 @@ export function makeGlassMaterial() {
   return m;
 }
 
-// Coloured glass: a second pass over the glass geometry that multiplies what is behind it,
-// stronger toward the edges where light travels through more glass.
-function makeTintMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: { tint: { value: new THREE.Color(1, 1, 1) }, strength: { value: 0.72 } },
-    vertexShader: `varying vec3 vN; varying vec3 vV;
-      void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform vec3 tint; uniform float strength; varying vec3 vN; varying vec3 vV;
-      void main() { float ndv = abs(dot(normalize(vN), normalize(vV))); float k = strength * (0.35 + 0.65 * pow(1.0 - ndv, 1.3));
-        gl_FragColor = vec4(mix(vec3(1.0), tint, clamp(k, 0.0, 1.0)), 1.0); }`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    blending: THREE.MultiplyBlending, premultipliedAlpha: true,
-  });
-}
-
+// Water: physical transmission (refraction + absorption) with a depth gradient on top. Deeper water is
+// darker and more saturated, the surface lighter. Gold water also glows toward the surface and glitters.
+// The gradient uniforms live in material.userData.u; a vessel updates them (streams and drops keep the
+// neutral defaults).
 export function makeWaterMaterial(opts = {}) {
-  return new THREE.MeshPhysicalMaterial({
+  const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, ior: 1.333, thickness: 0.9,
     attenuationColor: new THREE.Color(0x3d9fd0), attenuationDistance: 1.9,
     specularIntensity: 1, envMapIntensity: 1.2, ...opts,
   });
+  const u = m.userData.u = {
+    uTop: { value: 1 }, uBottom: { value: 0 }, uTime: { value: 0 }, uGold: { value: 0 },
+    uDeep: { value: new THREE.Color(1, 1, 1) }, uShallow: { value: new THREE.Color(1, 1, 1) }, uGlow: { value: new THREE.Color(0, 0, 0) },
+  };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'varying vec3 vLocalPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLocalPos = transformed;');
+    sh.fragmentShader = `varying vec3 vLocalPos;
+      uniform float uTop, uBottom, uTime, uGold; uniform vec3 uDeep, uShallow, uGlow;\n` + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      {
+        float t = clamp((vLocalPos.y - uBottom) / max(uTop - uBottom, 0.05), 0.0, 1.0);   // 0 at the bottom, 1 at the surface
+        gl_FragColor.rgb *= mix(uDeep, uShallow, smoothstep(0.0, 1.0, t));
+        gl_FragColor.rgb += uGlow * (0.2 + 0.8 * t * t);                                   // glow gathers toward the surface
+        if (uGold > 0.01) {                                                                // glitter suspended in gold water
+          vec3 cell = floor(vLocalPos * 38.0);
+          float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float tw = 0.5 + 0.5 * sin(uTime * (3.0 + h * 5.0) + h * 40.0);
+          gl_FragColor.rgb += vec3(1.0, 0.86, 0.55) * step(0.972, h) * pow(tw, 5.0) * uGold * 2.4;
+        }
+      }`);
+  };
+  m.customProgramCacheKey = () => 'water-depth';
+  return m;
 }
 
 // ---------------------------------------------------------------- decals (fake contact shadow + caustic)
@@ -243,16 +266,33 @@ export class Vessel {
     this.glass.renderOrder = 2;
     this.glass.userData.vessel = this;
     this.group.add(this.glass);
-    this.tintMesh = new THREE.Mesh(geo, makeTintMaterial());
-    this.tintMesh.renderOrder = 1.9; this.tintMesh.visible = false;
-    this.group.add(this.tintMesh);
   }
 
-  setTint(key) {
-    const c = GLASS_TINTS[key]?.color;
-    this.tintKey = key;
-    this.tintMesh.visible = c != null;
-    if (c != null) this.tintMesh.material.uniforms.tint.value.set(c);
+  setWater(key) {
+    const w = WATER_COLORS[key] || WATER_COLORS.spring;
+    this.waterKey = key;
+    this.baseColor = new THREE.Color(w.color);
+    this.baseWash = new THREE.Color(w.wash);
+    this._applyGold(true);
+  }
+
+  // Goal reached: the water eases to gold and glows faintly. `goldTarget` is set by whoever owns the
+  // glass (0 or 1); `gold` follows it so the change is a slow bloom rather than a switch.
+  _applyGold(force) {
+    const g = this.gold || 0, m = this.water.mesh.material;
+    if (!force && Math.abs(g - (this._goldApplied ?? -1)) < 0.004) return;
+    this._goldApplied = g;
+    m.attenuationColor.copy(this.baseColor).lerp(GOLD.color, g);
+    m.attenuationDistance = 1.9 + 1.4 * g; // clearer as it turns gold, so it shines rather than looks murky
+    // a little of the colour in the surface itself so pale tints still read against a pale wall
+    m.color.set(0xffffff).lerp(m.attenuationColor, 0.1 + 0.05 * g);
+    // depth gradient: the water's own colour deepens toward the bottom; gold runs amber to pale gold
+    const u = m.userData.u;
+    u.uDeep.value.copy(WHITE).lerp(this.baseColor, 0.5).multiplyScalar(0.74).lerp(GOLD.deep, g);
+    u.uShallow.value.copy(WHITE).lerp(this.baseColor, 0.08).multiplyScalar(1.06).lerp(GOLD.shallow, g);
+    u.uGold.value = g;
+    this.water.mesh.userData.maskColor = g > 0.5 ? GOLD.wash : this.baseWash; // Hatch paints it in gold ink
+    this.caustic.material.color.set(0xbfefff).lerp(GOLD.caustic, g);
   }
 
   _buildVolumeTable() {
@@ -297,6 +337,13 @@ export class Vessel {
   kick(vx, vz) { this.slosh.vx += vx; this.slosh.vz += vz; this.calm = 0; }
 
   update(dt, time) {
+    const gt = this.goldTarget ?? 0;
+    if (this.gold === undefined) this.gold = gt;
+    this.gold += (gt - this.gold) * (1 - Math.exp(-dt * 1.2));
+    if (this.baseColor) this._applyGold(false);
+    const wu = this.water.mesh.material.userData.u;
+    wu.uTop.value = this.level; wu.uBottom.value = this.base; wu.uTime.value = time;
+    wu.uGlow.value.copy(GOLD.glow).multiplyScalar(this.gold * (0.12 + 0.04 * Math.sin(time * 1.8 + this.seed)));
     if (this.idleWaves && this.water.mesh.visible) {
       // light, continuous wave motion: occasional soft drops on the surface and a breath of slosh
       if (Math.random() < dt * 1.4) {

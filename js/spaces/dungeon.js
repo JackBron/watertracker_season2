@@ -2,7 +2,9 @@
 // flickering torches, and stairs going down behind it. What lies beyond gets planned later.
 import * as THREE from 'three';
 import { stoneTexture, woodTexture, canvasTex } from '../core/textures.js';
-import { HUB_Z } from './hall.js';
+import { HUB_Z, DOOR } from './hall.js';
+import { CLEAN_LAYER } from '../core/stylize.js';
+import { createTorchFlame } from '../core/fire.js';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const $ = (s) => document.querySelector(s);
@@ -16,7 +18,7 @@ export function createDungeon(ctx, { floorY, halfW, wallZ }) {
   root.add(door);
 
   const lights = [];
-  const OW = 7, ORECT = 8.5;                    // opening width, height of its straight sides
+  const OW = DOOR.width, ORECT = DOOR.rect;    // opening width, height of its straight sides (hall.js cuts the wall)
   const arch = (path, w, rect, x0 = 0) => {
     path.moveTo(x0 - w / 2, 0); path.lineTo(x0 + w / 2, 0); path.lineTo(x0 + w / 2, rect);
     path.absarc(x0, rect, w / 2, 0, Math.PI, false); path.lineTo(x0 - w / 2, 0); return path;
@@ -25,14 +27,6 @@ export function createDungeon(ctx, { floorY, halfW, wallZ }) {
   const stone = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.92 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x1d1d1f, metalness: 0.8, roughness: 0.45 });
 
-  // stone wall with the arch cut out, spanning the room's east side
-  {
-    const depth = 70, W = new THREE.Shape();
-    W.moveTo(-(HUB_Z - wallZ), 0); W.lineTo(depth - (HUB_Z - wallZ), 0); W.lineTo(depth - (HUB_Z - wallZ), 60); W.lineTo(-(HUB_Z - wallZ), 60);
-    W.holes.push(arch(new THREE.Path(), OW, ORECT));
-    const wall = new THREE.Mesh(new THREE.ShapeGeometry(W, 24), stone); // faces local +z: into the room
-    wall.receiveShadow = true; door.add(wall);
-  }
   // raised stone frame with a keystone
   {
     const F = arch(new THREE.Shape(), OW + 2.6, ORECT);
@@ -93,11 +87,11 @@ export function createDungeon(ctx, { floorY, halfW, wallZ }) {
         g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
         g.font = '600 92px "Iowan Old Style", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         if ('letterSpacing' in g) g.letterSpacing = '10px';
-        g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillText('THE DAILY DEPTHS', w / 2 + 2, h / 2 + 6);
-        g.fillStyle = '#2b2622'; g.fillText('THE DAILY DEPTHS', w / 2, h / 2 + 3);
+        g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillText('DAILY DUNGEON', w / 2 + 2, h / 2 + 6);
+        g.fillStyle = '#2b2622'; g.fillText('DAILY DUNGEON', w / 2, h / 2 + 3);
       }), roughness: 0.9,
     }));
-    sign.position.set(0, ORECT + OW / 2 + 2.5, 0.12); sign.receiveShadow = true; door.add(sign);
+    sign.position.set(0, ORECT + OW / 2 + 2.5, 0.12); sign.receiveShadow = true; sign.layers.enable(CLEAN_LAYER); door.add(sign);
   }
   // torches
   const flames = [-1, 1].map((side) => {
@@ -105,14 +99,14 @@ export function createDungeon(ctx, { floorY, halfW, wallZ }) {
     const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, 0.6), iron); bracket.position.set(0, -0.6, -0.1); g.add(bracket);
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 1.6, 10), new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 }));
     stick.rotation.x = 0.25; stick.position.set(0, 0, 0.25); g.add(stick);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.8, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9a3c).multiplyScalar(6), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
-    flame.position.set(0, 1.05, 0.45); g.add(flame);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd27a).multiplyScalar(8) }));
-    core.position.set(0, 0.8, 0.43); g.add(core);
-    const light = new THREE.PointLight(0xff8f3a, 60, 30, 2); light.position.set(0, 1.0, 0.8); lights.push(light);
-    g.add(light);
+    // a wrapped, charred head on the stick, and the fire on top of it
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 12), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 1, emissive: 0x5a1a04, emissiveIntensity: 0.6 }));
+    head.rotation.x = 0.25; head.position.set(0, 0.78, 0.44); g.add(head);
+    const fire = createTorchFlame({ size: 1.5, lightIntensity: 32 });
+    fire.group.position.set(0, 0.92, 0.48); g.add(fire.group);
+    lights.push(fire.light);
     door.add(g);
-    return { flame, core, light, seed: Math.random() * 10 };
+    return fire;
   });
   const cool = new THREE.DirectionalLight(0x9fb3d6, 0.25); cool.position.set(halfW - 20, floorY + 20, HUB_Z + 10); cool.target.position.set(halfW, floorY + 6, HUB_Z); root.add(cool, cool.target); lights.push(cool);
 
@@ -129,12 +123,7 @@ export function createDungeon(ctx, { floorY, halfW, wallZ }) {
     open += (want - open) * (1 - Math.exp(-dt * 1.6));
     const k = ease(Math.min(1, Math.max(0, open)));
     for (const h of leaves) h.rotation.y = h.userData.e * k * 1.15; // swing inward, away from the room
-    for (const f of flames) {
-      const n = Math.sin(time * 9.1 + f.seed) * 0.5 + Math.sin(time * 17.3 + f.seed * 2) * 0.3 + Math.sin(time * 3.7 + f.seed) * 0.2;
-      f.light.intensity = 55 + n * 14;
-      f.flame.scale.set(1 + n * 0.08, 1 + n * 0.22, 1 + n * 0.08);
-      f.core.scale.setScalar(1 + n * 0.12);
-    }
+    for (const f of flames) f.update(dt, time, camera);
   }
   function pose() {
     const target = new THREE.Vector3(halfW, floorY + 7.8, HUB_Z);
@@ -145,10 +134,11 @@ export function createDungeon(ctx, { floorY, halfW, wallZ }) {
   const doorMeshes = () => leaves.flatMap((h) => h.children);
   return {
     id: 'dungeon', root, lights, pose, update,
+    noOutline: flames.flatMap((f) => f.noOutline),
     vessels: () => [], floaters: () => [],
     hover(ray) {
       if (!ray.intersectObjects(doorMeshes(), true).length) return null;
-      return { cursor: 'pointer', html: `<b>The Daily Depths</b><br><small>${want ? 'click to close' : 'click to open'} · coming soon</small>` };
+      return { cursor: 'pointer', html: `<b>Daily Dungeon</b><br><small>${want ? 'click to close' : 'click to open'} · coming soon</small>` };
     },
     click(ray) {
       if (!ray.intersectObjects(doorMeshes(), true).length) return false;
