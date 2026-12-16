@@ -41,7 +41,8 @@ The owner is open to extra shader styles later, sold as options. Hatch stays the
 - is another mode of the same post-process (`stylize.js`), reading the same inputs (colour, normals/depth, water mask, clean layer), so spaces never need to know which look is active;
 - must satisfy the whole "must stay true" list above and the section 9 contrast rules, and ships with its own palette-safe paper/ink pair for the HUD;
 - passes the section 10 checklist in full and costs no more than Hatch (section 9 budgets);
-- is unlocked through the progression/backend design (entitlement in the store), never by hard-coding in a space. The look setting lives in Settings, Display (section 7).
+- is **bought in the customisation zone's shop with in-game currency** (owner decision), so it is cosmetic only, and the entitlement is stored with the player's other unlocks (see the customisation, leveling and backend designs), never hard-coded in a space. The chosen look is switched in Settings, Display (section 7), and previewed in the shop.
+- the same shop can sell other themes, such as extra water swatches, from the same fixed-palette rule.
 
 ---
 
@@ -93,7 +94,7 @@ All values below are lifted from code. Use these before inventing new ones; a ne
 
 New water colours [rule]: mid saturation, one clear hue, readable against plaster, oak and a white page. Keep them at least visibly distinct from gold (so `honey` stays the most orange one; do not add a yellow or amber water).
 
-**Colour picker** (owner decision: a colour wheel and/or a predefined selection) [rule]: offer the preset swatches above first, plus a wheel for custom colours. The wheel is *constrained*, not free: the player chooses hue; saturation and lightness are clamped to the range the presets occupy (roughly HSL S 50-80%, L 40-62%, to be checked against the presets), a band around gold/amber hue is steered away from or snapped to `honey`, and `wash` is **derived** from `color` (lighten about 45% and desaturate about 10%, matching the preset pairs), never chosen by the player. The same stored hex feeds the glass, the plaque groove and the Hatch wash, so every look stays correct. Store one hex, not two (customisation and backend designs).
+**Colour picker** (owner decision: a fixed palette, no colour wheel) [rule]: the player chooses from a predefined palette of swatches, none of them in the gold/amber hue band (so gold keeps meaning "goal reached"; `honey` is the closest allowed and stays the most orange). Each swatch is a `{ color, wash }` pair authored by hand, like the table above, and passes the "new water colours" rule. Adding a swatch needs a row in that table and a screenshot of it in both its glass and its plaque groove. Colours beyond the base palette can be shop items (below). Store the swatch key, not a free hex.
 
 ### Gold [current: `vessels.js` `GOLD`, `plaques.js`]
 Absorption `#e8a33a`, amber depths (0.72, 0.44, 0.13), pale surface (1.14, 1.04, 0.86), glow `#ffb84a`, Hatch wash `#f0cf7e`, caustic `#ffd27a`; plaque goal bar `#e8b64a`; rank medal `#f5d36b`.
@@ -103,7 +104,7 @@ Absorption `#e8a33a`, amber depths (0.72, 0.44, 0.13), pale surface (1.14, 1.04,
 Flame shader colours (before tone mapping): rim `#8c0f03`, body `#ff5c08`, heart `#ffad29`, core `#ffe69e`; light `#ff8f3a`, deep light `#ff7a2e` (`fire.js`, `dungeon.js`). Orange is reserved for fire and gold stays amber, so the two never merge.
 
 ### Dungeon HUD (separate dark card) [current, outside the CSS tokens]
-`rgba(20,16,12,.78)` fill, `#8c6a2e` border, title `#d8b25e`, body `#f1e6cf`. Treat as a second card skin (see section 7).
+`rgba(20,16,12,.78)` fill, `#8c6a2e` border, title `#d8b25e`, body `#f1e6cf`. **Stays dark** (owner decision): it reads as lantern-lit. Move these colours into CSS variables (`--dungeon-card`, `--dungeon-edge`, `--dungeon-title`, `--dungeon-text`) so the card is a documented second skin.
 
 ---
 
@@ -260,7 +261,7 @@ Keep HUD within about 40% of the width on desktop so the scene stays the subject
 
 ### Settings menu [rule; owner decisions]
 Today one flat Settings card mixes art sliders with gameplay options. Reorganise it into collapsible sections in the same card style:
-- **Display:** shader look (Hatch now; purchasable looks later), ink contrast, colour wash, ambient occlusion, and other visual options as they arrive (for example outline weight, paper grain). Sliders have clamped ranges with a "Reset to default" button. Realistic is not offered here.
+- **Display** (the basic adjustments a game offers): **brightness** (the `exposure` uniform), **ink contrast**, **hatch density** (scales the line spacing), **outline weight**, plus colour wash and ambient occlusion. A **shader look** picker lists Hatch and any looks the player has bought. Each slider has a clamped range, so no setting can break legibility, and a "Reset to default" button. Realistic is not offered here. Hatch density and outline weight are new uniforms in `stylize.js` (an engine change for Rendering & water; today the spacings and widths are constants).
 - **Accessibility and performance:** Reduced motion (starts from the system setting), Low-power mode (device pixel ratio 1, no AO, fewer bubbles), possibly text size. Both live here together.
 - **Game:** shelf order, camera follow, goal, teammate simulation (dev only).
 All values persist under `wellspring.` keys.
@@ -392,21 +393,20 @@ Run the site (`python tools/serve.py 8180`, `?debug`) and tick each:
 | 1 | Outside art, hand-drawn flame sprites | **Yes**, under the section 6 limits (<= 512 px atlas, CC0 or own art, procedural fallback, real light kept). |
 | 2 | Realistic | **Not a player option.** Hatch is the production style; Realistic stays as a dev reference. Extra shader looks may come later as purchasable options (section 2). |
 | 3 | Visual sliders | **Yes**, in a Settings, Display section: contrast, wash, AO and other visual options (section 7). |
+| 4 | Dungeon caption card | **Stays dark**, colours moved into CSS variables (section 3). |
 | 5 | Reduced motion | **Yes**, a Settings toggle that starts from the system setting (section 8). |
 | 6 | Contrast fixes | **Yes**: `--water-text`, and the plaque lettering is **reworked for legibility** (section 9). |
 | 7 | Fonts | **System fonts** only. |
 | 8 | Low-power mode | **Yes**, in the same Settings section as Reduced motion. |
-| 9 | Water colours | **A colour wheel plus predefined swatches**, with clamped saturation and lightness and a derived wash (section 3). |
+| 9 | Water colours | **A fixed palette of pre-selected swatches, no colour wheel**, none in the gold hues (section 3). |
 | 10 | Sound | **Out of scope.** |
 | 11 | Plaque gold bar | **Match the water gold** `#e8a33a`. |
+| 12 | Display settings | **Brightness, ink contrast, hatch density, outline weight**, plus wash and AO (section 7). |
+| 13 | Purchasable looks | **Sold in the customisation zone's shop for in-game currency**; cosmetic only (section 2). |
 
-### Still open
-| # | Question | Recommended default |
-|---|---|---|
-| 4 | The "dark dungeon card" is the black-and-gold caption box that appears at the bottom of the dungeon view ("Daily Dungeon / Sealed until..."), the one HUD element that is not paper-coloured. Keep it dark? | **Keep it dark** (it reads as lantern-lit), and move its colours into CSS variables. Or make it a paper card if you want every panel identical. |
-| 12 | Which extra settings belong in Display besides contrast, wash and AO (outline weight, paper grain, hatch density)? | **Outline weight and hatch density**, both clamped. Add paper grain only if testers ask for it. |
-| 13 | How are purchasable looks unlocked, and are they cosmetic only (no effect on contrast rules)? | **Entitlement in the backend store**, cosmetic only, each must pass the section 9 contrast rules. Ask the backend and progression designs to cover it. |
-| 14 | Should the wheel allow any hue, or block the amber/gold band? | **Block the gold band** (snap to `honey`), so gold keeps meaning "goal reached". |
+No open questions remain. New ones go here with a recommended default.
+
+---|---|---|
 
 ---
 
